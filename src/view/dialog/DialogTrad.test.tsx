@@ -7,7 +7,7 @@ const fnr = '0123456789';
 const { App: IntegrationTestApp, worker } = setupIntegrationTest(fnr, ['/303']);
 
 describe('DialogTrad', () => {
-    beforeAll(() => worker.listen({ onUnhandledRequest: 'error' }));
+    beforeAll(() => worker.listen({ onUnhandledFrame: 'error' }));
     afterAll(() => worker.close());
     afterEach(() => worker.resetHandlers());
 
