@@ -17,17 +17,22 @@ export default () =>
             serviceWorker: {
                 url: `${import.meta.env.BASE_URL}mockServiceWorker.js`,
             },
-            onUnhandledRequest: (req, print) => {
-                const hostBlacklist = ['nav.psplugin.com'];
-                const ignore =
-                    hostBlacklist.some((route) => req.url.includes(route)) ||
-                    ignoredFileExtensions.some((fileExtension) => req.url.split('?')[0].endsWith(fileExtension));
+            onUnhandledFrame: ({ frame, defaults }) => {
+                if (frame.protocol === 'http') {
+                    const { request } = frame.data as { request: Request };
+                    const hostBlacklist = ['nav.psplugin.com'];
+                    const ignore =
+                        hostBlacklist.some((route) => request.url.includes(route)) ||
+                        ignoredFileExtensions.some((fileExtension) =>
+                            request.url.split('?')[0].endsWith(fileExtension),
+                        );
 
-                if (ignore) {
-                    return;
+                    if (ignore) {
+                        return;
+                    }
                 }
 
-                print.warning();
+                defaults.warn();
             },
         })
         .then(() => {
