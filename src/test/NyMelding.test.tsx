@@ -17,8 +17,8 @@ const melding = 'Dette er melding';
 describe('Ny melding', () => {
     beforeAll(() => {
         worker.listen({
-            onUnhandledRequest: (request, er) => {
-                console.error(request, er);
+            onUnhandledFrame: ({ defaults }) => {
+                defaults.error();
             },
         });
     });

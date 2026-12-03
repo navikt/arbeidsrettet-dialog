@@ -63,8 +63,8 @@ describe('<Dialog/>', () => {
     const worker = setupServer(...handlers);
     beforeAll(() => {
         worker.listen({
-            onUnhandledRequest: (request, er) => {
-                console.error(request, er);
+            onUnhandledFrame: ({ defaults }) => {
+                defaults.error();
             },
         });
     });
