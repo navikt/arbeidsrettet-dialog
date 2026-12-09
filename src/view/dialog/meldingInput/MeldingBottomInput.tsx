@@ -25,9 +25,6 @@ const MeldingBottomInputInner = () => {
     return (
         <form className="'flex flex-1 flex-col overflow-hidden'" onSubmit={onSubmit} noValidate autoComplete="off">
             <div className="flex items-end gap-2">
-                <label htmlFor="melding_input" className="sr-only">
-                    Skriv om arbeid og oppfølging
-                </label>
                 <Textarea
                     id="melding_input"
                     className="w-full"
@@ -42,6 +39,8 @@ const MeldingBottomInputInner = () => {
                     maxLength={5000}
                     label="Skriv om arbeid og oppfølging"
                     hideLabel
+                    aria-invalid={errors.melding ? true : undefined}
+                    aria-describedby={errors.melding ? 'melding_input_error' : undefined}
                     onFocus={setCursorBeforeHilsen}
                 />
                 <div className="flex flex-col relative space-y-2 pb-6">
@@ -60,7 +59,7 @@ const MeldingBottomInputInner = () => {
                 </div>
             </div>
             {errors.melding ? (
-                <ErrorMessage className="mt-2" size="small">
+                <ErrorMessage id="melding_input_error" className="mt-2" size="small">
                     {betterErrorMessage(errors.melding, getValues('melding')).message}
                 </ErrorMessage>
             ) : null}

@@ -31,7 +31,7 @@ const DialogCheckboxes = ({
 }: Props) => {
     return (
         <div className="mb-2 bg-ax-bg-default">
-            <CheckboxGroup legend={'Filter'} hideLegend value={values}>
+            <CheckboxGroup legend={'Status for dialogen'} hideLegend value={values}>
                 <div className="flex gap-4">
                     <Checkbox
                         value={'ferdigBehandlet'}

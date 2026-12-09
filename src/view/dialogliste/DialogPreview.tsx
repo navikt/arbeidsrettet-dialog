@@ -122,11 +122,12 @@ function DialogPreview(props: Props) {
 interface ListeProps {
     dialoger: DialogData[];
     valgDialog?: string;
+    ariaLabel?: string;
 }
 
 let skalFadeIn = false;
 
-export function DialogPreviewListe({ dialoger, valgDialog }: ListeProps) {
+export function DialogPreviewListe({ dialoger, valgDialog, ariaLabel = 'Dialogliste' }: ListeProps) {
     const [antallDialoger, setAntallDialoger] = useState<number | undefined>(undefined);
 
     useEffect(() => {
@@ -142,8 +143,8 @@ export function DialogPreviewListe({ dialoger, valgDialog }: ListeProps) {
 
     if (dialoger.length === 0) return null;
     return (
-        <div role="region" aria-live="polite">
-            <ul aria-label="Dialogliste" className="flex flex-col gap-y-1">
+        <div aria-live="polite">
+            <ul aria-label={ariaLabel} className="flex flex-col gap-y-1">
                 {dialoger.map((dialog, index) => (
                     <li
                         key={dialog.id}

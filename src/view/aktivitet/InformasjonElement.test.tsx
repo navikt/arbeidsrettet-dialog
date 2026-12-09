@@ -8,10 +8,10 @@ describe('<InformasjonElement />', () => {
     it('skal vise fritekst hvis det er oppgitt', () => {
         const merkelapptekst = 'merkelappteksten';
         const verdi = 'Verdi på merkelapp';
-        const { getByText, getByRole } = render(<InformasjonElement merkelapptekst={merkelapptekst} verdi={verdi} />);
+        const { getByRole } = render(<InformasjonElement merkelapptekst={merkelapptekst} verdi={verdi} />);
 
-        expect(getByRole('heading').textContent).toEqual(merkelapptekst);
-        getByText(verdi);
+        expect(getByRole('term').textContent).toEqual(merkelapptekst);
+        expect(getByRole('definition').textContent).toEqual(verdi);
     });
 
     it('skal vise children om det er oppgitt', () => {

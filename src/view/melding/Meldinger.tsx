@@ -50,7 +50,7 @@ export function Meldinger(props: Props) {
             tabIndex={0}
         >
             <div className="xl:w-full flex flex-col justify-end">
-                <Heading level="3" size={'medium'} className="sr-only">
+                <Heading level="2" size={'medium'} className="sr-only">
                     Meldinger
                 </Heading>
                 <ol role="list" className="mb-4 flex flex-col list-none m-0 p-0">

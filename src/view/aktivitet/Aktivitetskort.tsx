@@ -37,7 +37,7 @@ export function Aktivitetskort() {
                 className="m-4 mr-0 w-full overflow-y-auto overflow-x-visible xl:max-w-max-paragraph"
             >
                 <Brodsmulesti status={status} type={getAktivitetType(aktivitet)} />
-                <Heading size="small" level="1">
+                <Heading size="small" level="2">
                     {tittel}
                 </Heading>
                 <AktivitetIngress aktivitetType={getAktivitetType(aktivitet)} />
