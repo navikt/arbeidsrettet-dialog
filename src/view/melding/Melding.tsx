@@ -41,8 +41,8 @@ export function Melding(props: Props) {
     const erFraSegSelv = (erBruker && erMeldingFraBruker) || (!erBruker && !erMeldingFraBruker);
 
     return (
-        <div className={classNames('mt-4 flex flex-1', { 'justify-end': erFraSegSelv })} role="row">
-            <BodyShort className="hidden">{accessibleText(erBruker, erMeldingFraBruker)}</BodyShort>
+        <article className={classNames('mt-4 flex flex-1', { 'justify-end': erFraSegSelv })}>
+            <BodyShort className="sr-only">{`Melding fra ${accessibleText(erBruker, erMeldingFraBruker)}`}</BodyShort>
             <Chat
                 timestamp={toppTekst}
                 size="small"
@@ -87,7 +87,7 @@ export function Melding(props: Props) {
                     </div>
                 </Chat.Bubble>
             </Chat>
-        </div>
+        </article>
     );
 }
 
