@@ -1,22 +1,16 @@
 import { Accordion, BodyLong, BodyShort, Heading, Link } from '@navikt/ds-react';
 import classNames from 'classnames';
-import React, { useLayoutEffect } from 'react';
+import React from 'react';
 
 import dialogStyle from '../dialog/Dialog.module.less';
 import { InnsynsrettAccordionItem } from '../../moduler/om-dialogen/InnsynsrettAccordionItem';
 import { RettigheterAccordionItem } from '../../moduler/om-dialogen/RettigheterAccordionItem';
 
 export function InfoOmDialogSide() {
-    useLayoutEffect(() => {
-        document.getElementById('om-dialog')?.focus();
-    });
-
     return (
         <section
             aria-label="Om dialog"
-            id="om-dialog"
             className={classNames(dialogStyle.overflowAuto, dialogStyle.dialog, 'w-full max-w-2xl p-8 pt-0')}
-            tabIndex={-1}
         >
             <div>
                 <div className={'mb-8'}>

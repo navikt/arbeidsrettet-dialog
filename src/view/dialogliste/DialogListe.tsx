@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback } from 'react';
+import React, { Ref, Suspense, useCallback } from 'react';
 import { Await, useParams } from 'react-router';
 import { DialogData } from '../../utils/Typer';
 import { useDialoger } from '../DialogProvider';
@@ -20,7 +20,7 @@ function splitHistoriske(acc: Res, cur: DialogData) {
     return acc;
 }
 
-export function DialogListe() {
+export function DialogListe({ ref }: { ref?: Ref<HTMLDivElement> }) {
     const dialoger = useDialoger();
     const { dialogId } = useParams();
 
@@ -33,7 +33,7 @@ export function DialogListe() {
     }, []);
 
     return (
-        <div role="navigation" aria-label="Dialoger">
+        <div ref={ref} tabIndex={-1} className="focus:outline-none" role="navigation" aria-label="Dialoger">
             <Suspense fallback={<DialogListeFallback />}>
                 <Await resolve={requiredData}>
                     <DialogPreviewListe dialoger={naaverende} valgDialog={dialogId} />
