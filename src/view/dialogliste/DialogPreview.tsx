@@ -26,7 +26,7 @@ function Tittel(props: TittelProps & { href: string; onClick: (e: React.MouseEve
     return (
         <LinkCard.Title>
             <LinkCard.Anchor href={props.href} onClick={props.onClick}>
-                {tittel}
+                {tittel ? tittel : <span className="sr-only">Dialog uten tittel</span>}
             </LinkCard.Anchor>
         </LinkCard.Title>
     );

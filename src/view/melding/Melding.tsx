@@ -93,10 +93,13 @@ export function Melding(props: Props) {
 
 const renderMarkdownATag: FunctionComponent<
     ClassAttributes<HTMLAnchorElement> & HTMLAttributes<HTMLAnchorElement> & ExtraProps
-> = ({ node, ...props }) => (
+> = ({ node, children, ...props }) => (
     <span className="inline-flex items-center">
-        <a {...props} target="_blank" rel="noopener noreferrer" />
-        <ExternalLinkIcon className="ml-1 inline-block" aria-label="Lenke åpnes i ny fane" />
+        <a {...props} target="_blank" rel="noopener noreferrer">
+            {children}
+            <span className="sr-only"> (åpnes i ny fane)</span>
+        </a>
+        <ExternalLinkIcon className="ml-1 inline-block" aria-hidden />
     </span>
 );
 
