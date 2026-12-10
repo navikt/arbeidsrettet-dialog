@@ -36,7 +36,7 @@ const MeldingSideInputInner = () => {
                             <div>{betterErrorMessage(errors.melding, getValues('melding')).message}</div>
                         ) : null
                     }
-                    className="overflow-auto"
+                    className="overflow-auto -m-1.5 p-1.5"
                     {...formHooks}
                     ref={(ref) => {
                         textAreaRef.current = ref;
