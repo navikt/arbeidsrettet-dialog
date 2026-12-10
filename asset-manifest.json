@@ -1,0 +1,150 @@
+{
+  "_App-CUK5ulIL.css": {
+    "file": "assets/App-CUK5ulIL.css",
+    "src": "_App-CUK5ulIL.css"
+  },
+  "_App-Q9MgrSFd.js": {
+    "file": "assets/App-Q9MgrSFd.js",
+    "name": "App",
+    "imports": [
+      "index.html",
+      "_const-Dau88Zun.js"
+    ],
+    "css": [
+      "assets/App-CUK5ulIL.css"
+    ]
+  },
+  "_const-Dau88Zun.js": {
+    "file": "assets/const-Dau88Zun.js",
+    "name": "const",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_hash-P7NzEyk7.js": {
+    "file": "assets/hash-P7NzEyk7.js",
+    "name": "hash"
+  },
+  "_transport-B5DQl2Vm.js": {
+    "file": "assets/transport-B5DQl2Vm.js",
+    "name": "transport",
+    "imports": [
+      "src/rootWrapper.tsx"
+    ]
+  },
+  "index.html": {
+    "file": "assets/index-8cUuWGaa.js",
+    "name": "index",
+    "src": "index.html",
+    "isEntry": true,
+    "dynamicImports": [
+      "src/webcomponentWrapper.tsx",
+      "src/rootWrapper.tsx",
+      "src/mock/index.tsx"
+    ]
+  },
+  "node_modules/.pnpm/@grafana+rrweb-snapshot@2.0.0-grafana.2/node_modules/@grafana/rrweb-snapshot/dist/rrweb-snapshot.js": {
+    "file": "assets/rrweb-snapshot-CngoWHOw.js",
+    "name": "rrweb-snapshot",
+    "src": "node_modules/.pnpm/@grafana+rrweb-snapshot@2.0.0-grafana.2/node_modules/@grafana/rrweb-snapshot/dist/rrweb-snapshot.js",
+    "isDynamicEntry": true
+  },
+  "node_modules/.pnpm/@grafana+rrweb@2.0.0-grafana.2/node_modules/@grafana/rrweb/dist/rrweb.js": {
+    "file": "assets/rrweb-CwsL78k3.js",
+    "name": "rrweb",
+    "src": "node_modules/.pnpm/@grafana+rrweb@2.0.0-grafana.2/node_modules/@grafana/rrweb/dist/rrweb.js",
+    "isDynamicEntry": true
+  },
+  "node_modules/.pnpm/@nais+apm@0.7.3_@grafana+faro-react@2.8.2_react-dom@19.3.1_react@19.3.1__react-router-d_f2e4912486aa2132d554a4b571f8ae2d/node_modules/@nais/apm/dist/replay/events.js": {
+    "file": "assets/events-DpMFp2wM.js",
+    "name": "events",
+    "src": "node_modules/.pnpm/@nais+apm@0.7.3_@grafana+faro-react@2.8.2_react-dom@19.3.1_react@19.3.1__react-router-d_f2e4912486aa2132d554a4b571f8ae2d/node_modules/@nais/apm/dist/replay/events.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/rootWrapper.tsx",
+      "_hash-P7NzEyk7.js"
+    ]
+  },
+  "node_modules/.pnpm/@nais+apm@0.7.3_@grafana+faro-react@2.8.2_react-dom@19.3.1_react@19.3.1__react-router-d_f2e4912486aa2132d554a4b571f8ae2d/node_modules/@nais/apm/dist/replay/recording.js": {
+    "file": "assets/recording-BWZtvChB.js",
+    "name": "recording",
+    "src": "node_modules/.pnpm/@nais+apm@0.7.3_@grafana+faro-react@2.8.2_react-dom@19.3.1_react@19.3.1__react-router-d_f2e4912486aa2132d554a4b571f8ae2d/node_modules/@nais/apm/dist/replay/recording.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_hash-P7NzEyk7.js",
+      "_transport-B5DQl2Vm.js",
+      "index.html"
+    ],
+    "dynamicImports": [
+      "node_modules/.pnpm/@grafana+rrweb@2.0.0-grafana.2/node_modules/@grafana/rrweb/dist/rrweb.js"
+    ]
+  },
+  "node_modules/.pnpm/@nais+apm@0.7.3_@grafana+faro-react@2.8.2_react-dom@19.3.1_react@19.3.1__react-router-d_f2e4912486aa2132d554a4b571f8ae2d/node_modules/@nais/apm/dist/replay/snapshot.js": {
+    "file": "assets/snapshot-sPESrehu.js",
+    "name": "snapshot",
+    "src": "node_modules/.pnpm/@nais+apm@0.7.3_@grafana+faro-react@2.8.2_react-dom@19.3.1_react@19.3.1__react-router-d_f2e4912486aa2132d554a4b571f8ae2d/node_modules/@nais/apm/dist/replay/snapshot.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/rootWrapper.tsx",
+      "_hash-P7NzEyk7.js",
+      "_transport-B5DQl2Vm.js",
+      "index.html"
+    ],
+    "dynamicImports": [
+      "node_modules/.pnpm/@grafana+rrweb-snapshot@2.0.0-grafana.2/node_modules/@grafana/rrweb-snapshot/dist/rrweb-snapshot.js"
+    ]
+  },
+  "node_modules/.pnpm/@nais+apm@0.7.3_@grafana+faro-react@2.8.2_react-dom@19.3.1_react@19.3.1__react-router-d_f2e4912486aa2132d554a4b571f8ae2d/node_modules/@nais/apm/dist/tracing.js": {
+    "file": "assets/tracing-DVqmKYcq.js",
+    "name": "tracing",
+    "src": "node_modules/.pnpm/@nais+apm@0.7.3_@grafana+faro-react@2.8.2_react-dom@19.3.1_react@19.3.1__react-router-d_f2e4912486aa2132d554a4b571f8ae2d/node_modules/@nais/apm/dist/tracing.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html"
+    ]
+  },
+  "src/mock/index.tsx": {
+    "file": "assets/mock-B8UnhUHG.js",
+    "name": "mock",
+    "src": "src/mock/index.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_const-Dau88Zun.js",
+      "index.html"
+    ],
+    "css": [
+      "assets/mock-BOM-lgQd.css"
+    ]
+  },
+  "src/rootWrapper.tsx": {
+    "file": "assets/rootWrapper-NlPQvxZJ.js",
+    "name": "rootWrapper",
+    "src": "src/rootWrapper.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_const-Dau88Zun.js",
+      "_App-Q9MgrSFd.js",
+      "index.html"
+    ],
+    "dynamicImports": [
+      "node_modules/.pnpm/@nais+apm@0.7.3_@grafana+faro-react@2.8.2_react-dom@19.3.1_react@19.3.1__react-router-d_f2e4912486aa2132d554a4b571f8ae2d/node_modules/@nais/apm/dist/tracing.js",
+      "node_modules/.pnpm/@nais+apm@0.7.3_@grafana+faro-react@2.8.2_react-dom@19.3.1_react@19.3.1__react-router-d_f2e4912486aa2132d554a4b571f8ae2d/node_modules/@nais/apm/dist/replay/recording.js",
+      "node_modules/.pnpm/@nais+apm@0.7.3_@grafana+faro-react@2.8.2_react-dom@19.3.1_react@19.3.1__react-router-d_f2e4912486aa2132d554a4b571f8ae2d/node_modules/@nais/apm/dist/replay/events.js",
+      "node_modules/.pnpm/@nais+apm@0.7.3_@grafana+faro-react@2.8.2_react-dom@19.3.1_react@19.3.1__react-router-d_f2e4912486aa2132d554a4b571f8ae2d/node_modules/@nais/apm/dist/replay/snapshot.js"
+    ],
+    "css": [
+      "assets/rootWrapper-DcFZfqZl.css"
+    ]
+  },
+  "src/webcomponentWrapper.tsx": {
+    "file": "assets/webcomponentWrapper-hcvL_zUM.js",
+    "name": "webcomponentWrapper",
+    "src": "src/webcomponentWrapper.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_const-Dau88Zun.js",
+      "_App-Q9MgrSFd.js"
+    ]
+  }
+}
