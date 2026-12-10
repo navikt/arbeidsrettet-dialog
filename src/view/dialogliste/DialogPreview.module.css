@@ -42,6 +42,10 @@
     text-decoration: none;
 }
 
+.dialogPreview:has(:focus-visible) {
+    z-index: 2;
+}
+
 .arrowArea {
     grid-area: arrow;
     display: flex;
