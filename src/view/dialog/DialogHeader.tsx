@@ -27,7 +27,7 @@ export function DialogHeader() {
         <Suspense fallback={<HeaderFallback />}>
             <Await resolve={requiredData}>
                 <div className="flex flex-col gap-x-4 border-b border-solid border-ax-border-neutral-subtle bg-white py-1">
-                    <section aria-label="Dialog header">
+                    <section aria-label="Dialogoverskrift">
                         {viseAktivitet ? (
                             <DialogMedAktivitetHeader />
                         ) : (
@@ -48,7 +48,7 @@ const HeaderFallback = () => {
     if (ikkeValgtDialogRoute) return null;
     return (
         <div className="flex flex-col gap-x-4 border-b border-ax-border-neutral-subtle bg-white py-1">
-            <section aria-label="Dialog header">
+            <section aria-label="Dialogoverskrift">
                 <div className="flex flex-row gap-x-2 pl-4">
                     <TilbakeKnapp className="md:hidden" />
                     <Heading as={Skeleton} level="1" size="small">

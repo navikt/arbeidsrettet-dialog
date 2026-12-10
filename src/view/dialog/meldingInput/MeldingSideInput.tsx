@@ -20,8 +20,13 @@ const MeldingSideInputInner = () => {
 
     const formHooks = register('melding');
     return (
-        <form className="flex flex-1 flex-col overflow-hidden" onSubmit={onSubmit} noValidate autoComplete="off">
-            <div className={'overflow-hidden  flex flex-col'}>
+        <form
+            className="flex flex-1 flex-col overflow-hidden -m-1.5 p-1.5"
+            onSubmit={onSubmit}
+            noValidate
+            autoComplete="off"
+        >
+            <div className={'overflow-hidden  flex flex-col -m-1.5 p-1.5'}>
                 <Textarea
                     label="Skriv om arbeid og oppfølging"
                     hideLabel
@@ -31,7 +36,7 @@ const MeldingSideInputInner = () => {
                             <div>{betterErrorMessage(errors.melding, getValues('melding')).message}</div>
                         ) : null
                     }
-                    className="overflow-auto"
+                    className="overflow-auto -m-1.5 p-1.5"
                     {...formHooks}
                     ref={(ref) => {
                         textAreaRef.current = ref;

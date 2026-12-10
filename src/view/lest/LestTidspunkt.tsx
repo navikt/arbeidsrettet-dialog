@@ -15,7 +15,7 @@ function LestAvTidspunkt(props: Props) {
     if (!erVeileder) return null;
     return (
         <div className="flex items-center justify-center pb-4 pt-2">
-            <Pil className="mr-2" />
+            <Pil aria-hidden className="mr-2" />
             <BodyShort>{`Lest av bruker ${tidspunktMedRiktigFormat}`}</BodyShort>
         </div>
     );

@@ -23,7 +23,7 @@ const EksternLenke = (props: PropTypes) => {
     return (
         <Link href={paddaLenke}>
             {lenke}
-            <EksternLenkeIkon />
+            <EksternLenkeIkon aria-hidden />
         </Link>
     );
 };

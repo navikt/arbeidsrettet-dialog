@@ -75,10 +75,10 @@ function HistoriskeDialogerOversikt(props: HistoriskeDialogerProps) {
     return (
         <InvertedLestMer apneTekst={knapptekst} lukkTekst="Skjul">
             <section>
-                <Heading level="3" size="small">
+                <Heading level="2" size="small">
                     {tittel}
                 </Heading>
-                <DialogPreviewListe dialoger={historiske} valgDialog={valgDialog} />
+                <DialogPreviewListe dialoger={historiske} valgDialog={valgDialog} ariaLabel={tittel} />
             </section>
         </InvertedLestMer>
     );

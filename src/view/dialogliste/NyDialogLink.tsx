@@ -10,12 +10,17 @@ const NyDialogLink = ({ visKanIkkeSendeSom }: { visKanIkkeSendeSom: 'hidden' | '
     const kanSendeMelding = useKansendeMelding();
 
     if (visKanIkkeSendeSom == 'hidden') return null;
-    return (
-        <Link to={nyRoute()}>
-            <Button disabled={!kanSendeMelding} className="flex-grow" size="small" icon={<PlusIcon aria-hidden />}>
+    if (!kanSendeMelding) {
+        return (
+            <Button disabled size="small" icon={<PlusIcon aria-hidden />}>
                 Ny dialog
             </Button>
-        </Link>
+        );
+    }
+    return (
+        <Button as={Link} to={nyRoute()} size="small" icon={<PlusIcon aria-hidden />}>
+            Ny dialog
+        </Button>
     );
 };
 export default NyDialogLink;

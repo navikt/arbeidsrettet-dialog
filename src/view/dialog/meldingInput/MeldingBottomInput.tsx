@@ -3,8 +3,6 @@ import React, { RefObject, useContext, useRef } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { betterErrorMessage, MeldingInputContext, useFocusBeforeHilsen, setCursorBeforeHilsen } from './inputUtils';
 import { MeldingFormValues } from './MeldingInputBox';
-import { PaperplaneIcon } from '@navikt/aksel-icons';
-import { Breakpoint, useBreakpoint } from '../../utils/useBreakpoint';
 import { useErUnderOppfolging } from '../../OppfolgingProvider';
 import KladdLagret from './KladdLagret';
 import { useSelectedDialog } from '../../utils/useAktivitetId';
@@ -17,7 +15,6 @@ const MeldingBottomInputInner = () => {
         getValues,
         formState: { errors, isSubmitting },
     } = useFormContext<MeldingFormValues>();
-    const breakpoint = useBreakpoint();
     const textAreaRef: RefObject<HTMLTextAreaElement | null> = useRef(null);
     useFocusBeforeHilsen(textAreaRef);
 
@@ -25,9 +22,6 @@ const MeldingBottomInputInner = () => {
     return (
         <form className="'flex flex-1 flex-col overflow-hidden'" onSubmit={onSubmit} noValidate autoComplete="off">
             <div className="flex items-end gap-2">
-                <label htmlFor="melding_input" className="sr-only">
-                    Skriv om arbeid og oppfølging
-                </label>
                 <Textarea
                     id="melding_input"
                     className="w-full"
@@ -42,17 +36,13 @@ const MeldingBottomInputInner = () => {
                     maxLength={5000}
                     label="Skriv om arbeid og oppfølging"
                     hideLabel
+                    aria-invalid={errors.melding ? true : undefined}
+                    aria-describedby={errors.melding ? 'melding_input_error' : undefined}
                     onFocus={setCursorBeforeHilsen}
                 />
-                <div className="flex flex-col relative space-y-2 pb-6">
-                    <Button
-                        size="small"
-                        className="self-center mx-2"
-                        title="Send"
-                        icon={breakpoint === Breakpoint.initial ? <PaperplaneIcon /> : undefined}
-                        loading={isSubmitting}
-                    >
-                        {breakpoint !== Breakpoint.initial ? 'Send' : ''}
+                <div className="flex flex-col relative pb-[calc(var(--ax-space-8)+var(--ax-font-line-height-large)-0.25rem)]">
+                    <Button size="small" className="self-center mx-2" loading={isSubmitting}>
+                        Send
                     </Button>
                     <div className="-ml-8 bottom-0 right-0 absolute w-24 h-5 overflow-x-visible">
                         <KladdLagret />
@@ -60,7 +50,7 @@ const MeldingBottomInputInner = () => {
                 </div>
             </div>
             {errors.melding ? (
-                <ErrorMessage className="mt-2" size="small">
+                <ErrorMessage id="melding_input_error" className="mt-2" size="small">
                     {betterErrorMessage(errors.melding, getValues('melding')).message}
                 </ErrorMessage>
             ) : null}

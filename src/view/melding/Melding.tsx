@@ -41,12 +41,12 @@ export function Melding(props: Props) {
     const erFraSegSelv = (erBruker && erMeldingFraBruker) || (!erBruker && !erMeldingFraBruker);
 
     return (
-        <div className={classNames('mt-4 flex flex-1', { 'justify-end': erFraSegSelv })} role="row">
-            <BodyShort className="hidden">{accessibleText(erBruker, erMeldingFraBruker)}</BodyShort>
+        <article className={classNames('mt-4 flex flex-1', { 'justify-end': erFraSegSelv })}>
+            <BodyShort className="sr-only">{`Melding fra ${accessibleText(erBruker, erMeldingFraBruker)}`}</BodyShort>
             <Chat
                 timestamp={toppTekst}
                 size="small"
-                avatar={erMeldingFraBruker ? <PersonIcon aria-hidden className="!h-6 !w-6" /> : 'Nav'}
+                avatar={erMeldingFraBruker ? <PersonIcon aria-hidden className="!h-6 !w-6" /> : <span aria-hidden>Nav</span>}
                 position={erFraSegSelv ? 'right' : 'left'}
                 className={`p-0 ${erFraSegSelv ? 'chat-avatar-info' : 'chat-avatar-neutral'}`}
             >
@@ -87,16 +87,19 @@ export function Melding(props: Props) {
                     </div>
                 </Chat.Bubble>
             </Chat>
-        </div>
+        </article>
     );
 }
 
 const renderMarkdownATag: FunctionComponent<
     ClassAttributes<HTMLAnchorElement> & HTMLAttributes<HTMLAnchorElement> & ExtraProps
-> = ({ node, ...props }) => (
+> = ({ node, children, ...props }) => (
     <span className="inline-flex items-center">
-        <a {...props} target="_blank" rel="noopener noreferrer" />
-        <ExternalLinkIcon className="ml-1 inline-block" aria-label="Lenke åpnes i ny fane" />
+        <a {...props} target="_blank" rel="noopener noreferrer">
+            {children}
+            <span className="sr-only"> (åpnes i ny fane)</span>
+        </a>
+        <ExternalLinkIcon className="ml-1 inline-block" aria-hidden />
     </span>
 );
 

@@ -45,18 +45,17 @@ export function Meldinger(props: Props) {
         <section
             id="henvendelse-scroll-list"
             aria-label="Meldinger"
-            className="grow overflow-y-scroll relative bg-ax-bg-sunken px-4 xl:justify-center"
+            className="grow overflow-y-scroll relative bg-ax-bg-sunken px-4 xl:justify-center focus-visible:[outline:3px_solid_var(--ax-border-focus)] focus-visible:[outline-offset:-3px]"
             ref={meldingListRef}
             tabIndex={0}
-            role="grid"
         >
             <div className="xl:w-full flex flex-col justify-end">
-                <Heading level="3" size={'medium'} className="hidden">
+                <Heading level="2" size={'medium'} className="sr-only">
                     Meldinger
                 </Heading>
-                <div className="mb-4 flex flex-col">
+                <ol role="list" className="mb-4 flex flex-col list-none m-0 p-0">
                     {sorterteHenvendelser.map((henvendelse, index) => (
-                        <React.Fragment key={henvendelse.id}>
+                        <li key={henvendelse.id} className="flex flex-col">
                             <Melding
                                 henvendelseData={henvendelse}
                                 viktigMarkering={(erViktig && index === 0) || henvendelse.viktig}
@@ -64,9 +63,9 @@ export function Meldinger(props: Props) {
                             {henvendelse.id === sisteHenvendelseLestAvBruker ? (
                                 <LestAvTidspunkt tidspunkt={lestAvBrukerTidspunkt!} />
                             ) : null}
-                        </React.Fragment>
+                        </li>
                     ))}
-                </div>
+                </ol>
                 <DialogSendtBekreftelse />
             </div>
         </section>

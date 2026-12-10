@@ -48,11 +48,11 @@ export function InformasjonElementRaw(props: PropTypes) {
     if (!children) return null;
 
     return (
-        <div className={classNames('min-w-4 my-4 grow flex-wrap')}>
-            <Heading level="2" size="xsmall">
+        <dl className={classNames('min-w-4 my-4 grow flex-wrap')}>
+            <Heading as="dt" size="xsmall">
                 {merkelapptekst}
             </Heading>
-            {children}
-        </div>
+            <dd>{children}</dd>
+        </dl>
     );
 }
