@@ -18,6 +18,7 @@ exports[`<InformasjonElement /> > skal matche snapshot når EksternLenke er chil
         >
           nav.no
           <svg
+            aria-hidden="true"
             height="14px"
             viewBox="0 0 14 14"
             xmlns="http://www.w3.org/2000/svg"

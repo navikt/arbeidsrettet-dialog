@@ -21,11 +21,17 @@ interface TittelProps {
 
 const ALIGN_TO_BOTTOM: ScrollIntoViewOptions = { block: 'end', inline: 'nearest' };
 
-function Tittel(props: TittelProps & { href: string; onClick: (e: React.MouseEvent<HTMLElement>) => void }) {
+function Tittel(
+    props: TittelProps & { href: string; erValgt: boolean; onClick: (e: React.MouseEvent<HTMLElement>) => void },
+) {
     const tittel = props.aktivitet ? getDialogTittel(props.aktivitet) : props.tittel;
     return (
         <LinkCard.Title>
-            <LinkCard.Anchor href={props.href} onClick={props.onClick}>
+            <LinkCard.Anchor
+                href={props.href}
+                onClick={props.onClick}
+                aria-current={props.erValgt ? 'page' : undefined}
+            >
                 {tittel ? tittel : <span className="sr-only">Dialog uten tittel</span>}
             </LinkCard.Anchor>
         </LinkCard.Title>
@@ -97,14 +103,19 @@ function DialogPreview(props: Props) {
         <LinkCard
             arrow={false}
             size="small"
-            aria-current={detteErValgtDialog || undefined}
             className={classNames(styles.dialogPreview, {
                 [styles.valgtDialog]: detteErValgtDialog,
             })}
         >
             <div className={classNames(styles.blueIndicator, { invisible: dialog.lest })} />
             <BodyShort className="sr-only">{typeText(dialog)}</BodyShort>
-            <Tittel tittel={overskrift} aktivitet={aktivitet} href={dialogRoute(id)} onClick={onGoTo} />
+            <Tittel
+                tittel={overskrift}
+                aktivitet={aktivitet}
+                href={dialogRoute(id)}
+                erValgt={detteErValgtDialog}
+                onClick={onGoTo}
+            />
             <LinkCard.Description>
                 <Detail>{datoString}</Detail>
                 <EtikettListe dialog={dialog} />
