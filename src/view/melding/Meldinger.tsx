@@ -45,7 +45,7 @@ export function Meldinger(props: Props) {
         <section
             id="henvendelse-scroll-list"
             aria-label="Meldinger"
-            className="grow overflow-y-scroll relative bg-ax-bg-sunken px-4 xl:justify-center focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-(--ax-border-focus)"
+            className="grow overflow-y-scroll relative bg-ax-bg-sunken px-4 xl:justify-center focus-visible:[outline:3px_solid_var(--ax-border-focus)] focus-visible:[outline-offset:-3px]"
             ref={meldingListRef}
             tabIndex={0}
         >
