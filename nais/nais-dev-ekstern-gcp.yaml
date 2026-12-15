@@ -44,6 +44,8 @@ spec:
           namespace: dab
         - application: nav-dekoratoren
           namespace: personbruker
+        - application: nav-dekoratoren
+          namespace: navno
   idporten:
     enabled: true
     sidecar:
