@@ -2,6 +2,7 @@ import z from 'zod';
 import { DialogApi } from '../../api/UseApiBasePath';
 import { sjekkStatuskode, toJson } from '../../utils/Fetch';
 import { DialogData, KladdData, TilgangData } from '../../utils/Typer';
+import { captureMessage } from '../../utils/errorCapture';
 import { GraphqlError } from '../../utils/fetchErrors';
 import { StansVarsel } from '../DialogProvider';
 
@@ -137,6 +138,11 @@ const hentVeilarbdialogDataSchema = z.object({
         .nullable(),
 });
 
+const rapporterValideringsfeil = (query: string, error: z.ZodError) => {
+    const issues = error.issues.map(({ path, code }) => ({ path, code }));
+    captureMessage(`veilarbdialog graphql validation failed (${query}): ${JSON.stringify(issues)}`, 'warning');
+};
+
 export const hentVeilarbdialogDataGraphql = async (
     fnr: string | undefined,
 ): Promise<
@@ -160,10 +166,7 @@ export const hentVeilarbdialogDataGraphql = async (
         .then((responseData) => {
             const validationResult = hentVeilarbdialogDataSchema.safeParse(responseData.data);
             if (!validationResult.success) {
-                console.warn(
-                    'veilarbdialog graphql validation failed: ',
-                    JSON.stringify(validationResult.error.issues),
-                );
+                rapporterValideringsfeil('hentVeilarbdialogData', validationResult.error);
             }
             return responseData;
         });
@@ -185,10 +188,7 @@ export const hentDialogerGraphql = async (
         .then((responseData) => {
             const validationResult = hentDialogerSchema.safeParse(responseData.data);
             if (!validationResult.success) {
-                console.warn(
-                    'veilarbdialog graphql validation failed: ',
-                    JSON.stringify(validationResult.error.issues),
-                );
+                rapporterValideringsfeil('hentDialoger', validationResult.error);
             }
             return responseData;
         });

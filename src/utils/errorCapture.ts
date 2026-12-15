@@ -5,7 +5,7 @@ import { ClientError, ForbiddenError, InternalServerError, NetworkError, Unautor
 
 declare const window: {
     captureException: (exception: any) => void;
-    captureMessage: (message: string) => void;
+    captureMessage: typeof import('@nais/apm').captureMessage;
 };
 
 export const captureException = (exception: Error) => {
@@ -13,9 +13,9 @@ export const captureException = (exception: Error) => {
         window.captureException(exception);
     }
 };
-export const captureMessage = (message: string) => {
+export const captureMessage: typeof window.captureMessage = (message, level) => {
     if (window.captureMessage) {
-        window.captureMessage(message);
+        window.captureMessage(message, level);
     }
 };
 

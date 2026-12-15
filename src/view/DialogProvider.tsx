@@ -17,7 +17,7 @@ export const DialogContext = React.createContext<DialogDataProviderType>({
 });
 
 export const useDialogContext = () => useContext(DialogContext);
-export const useDialoger = () => useDialogStore((state) => state.dialoger);
+export const useDialoger = () => useDialogStore((state) => state.dialoger || []);
 
 export interface NyTradArgs {
     melding: string;
