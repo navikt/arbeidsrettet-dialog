@@ -10,11 +10,10 @@ import { EventType, closeWebsocket, listenForNyDialogEvents } from '../../api/ny
 import { useShallow } from 'zustand/react/shallow';
 import { hentDialogerGraphql, hentVeilarbdialogDataGraphql } from './dialogGraphql';
 import { eqKladd, KladdStore } from '../KladdProvider';
-import { UnautorizedError } from '../../utils/fetchErrors';
 import { captureMaybeError, captureMessage } from '../../utils/errorCapture';
+import { sessionStore } from '../../utils/sessionStore';
 
 export const initDialogState: DialogState = {
-    isSessionExpired: false,
     stansVarsel: null,
     status: Status.INITIAL,
     sistOppdatert: new Date(),
@@ -36,7 +35,6 @@ type DialogStore = DialogState &
         stopPolling: () => void;
         setStatus: (status: Status, actionName?: string) => void;
         pollInterval: ReturnType<typeof setInterval> | undefined;
-        currentPollFnr: string | undefined;
         nyDialog: (melding: NyTradArgs) => Promise<DialogData | undefined>;
         nyMelding: (melding: NyMeldingArgs) => Promise<DialogData | undefined>;
         sendMelding: (melding: NyDialogMeldingData) => Promise<DialogData | undefined>;
@@ -49,15 +47,12 @@ export const useDialogStore = create(
             // Try to keeep flat datastructure, Zustand "automerges" state on first level only
             ...initDialogState,
             pollInterval: undefined,
-            currentPollFnr: undefined,
             kladder: [] as KladdData[],
             kladdStatus: Status.INITIAL,
             // Actions / functions / mutations
 
             /* Silent as in don't set status to pending which will trigger spinners */
             silentlyHentDialoger: async (fnr) => {
-                const { isSessionExpired } = get();
-                if (isSessionExpired) return;
                 return hentDialogerGraphql(fnr)
                     .then(({ data, errors }) => {
                         if (data) {
@@ -151,12 +146,9 @@ export const useDialogStore = create(
                     });
             },
             configurePoll({ fnr, useWebsockets, erBruker }) {
-                const { pollForChanges, currentPollFnr } = get();
-                // If already polling, don't do anything
-                if (!erBruker && currentPollFnr == fnr) {
-                    console.log('Already polling');
-                    return;
-                }
+                if (sessionStore.getState().isSessionExpired || (!erBruker && !fnr)) return;
+                const { pollForChanges, stopPolling } = get();
+                stopPolling();
                 const pollOnGivenFnr = () => {
                     const interval = onIntervalWithCleanup(() => pollForChanges(fnr));
                     set(
@@ -201,8 +193,6 @@ export const useDialogStore = create(
             },
             pollForChanges: async (fnr) => {
                 try {
-                    const { isSessionExpired } = get();
-                    if (isSessionExpired) return;
                     let { sistOppdatert: remoteSistOppdatert } = await fetchData<SistOppdatert>(
                         DialogApi.sistOppdatert,
                         {
@@ -215,12 +205,7 @@ export const useDialogStore = create(
                         await silentlyHentDialoger(fnr);
                     }
                 } catch (e) {
-                    if (e instanceof UnautorizedError) {
-                        captureMessage('UnauthorizedError 401 på henting av sist oppdatert');
-                        set({ isSessionExpired: true }, false, 'setSessionExpired');
-                    } else {
-                        captureMaybeError(`Kunne ikke hente sist oppdatert ${e?.toString()}`, e);
-                    }
+                    captureMaybeError(`Kunne ikke hente sist oppdatert ${e?.toString()}`, e);
                 }
             },
             setStatus: (status: Status, actionName: string = 'dialogStore/setStatus') => {
@@ -327,6 +312,10 @@ export const useDialogStore = create(
         { name: 'DialogStore' },
     ),
 );
+
+sessionStore.subscribe(({ isSessionExpired }) => {
+    if (isSessionExpired) useDialogStore.getState().stopPolling();
+});
 
 export const useHentVeilarbdialogData = () => useDialogStore(useShallow((store) => store.hentVeilarbdialogData));
 export const useHentDialoger = () => useDialogStore(useShallow((store) => store.hentVeilarbdialogData));

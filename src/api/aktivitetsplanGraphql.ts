@@ -1,6 +1,6 @@
 import { Aktivitet } from '../utils/aktivitetTypes';
 import { aktivitetBasePath } from './UseApiBasePath';
-import { sjekkStatuskode } from '../utils/Fetch';
+import { fetchProtected } from '../utils/Fetch';
 
 const query: string = `
     query($fnr: String!) {
@@ -130,8 +130,8 @@ const query: string = `
 const queryBody = (fnr: string) => ({
     query,
     variables: {
-        fnr
-    }
+        fnr,
+    },
 });
 interface OppfolgingsPerioder {
     id: string;
@@ -156,15 +156,16 @@ const sjekkGraphqlFeil = (response: AktivitetsplanResponse): Promise<Aktivitetsp
 };
 
 export const hentAktiviteterGraphql = async (fnr: string | undefined): Promise<AktivitetsplanResponse> => {
-    return fetch(`${aktivitetBasePath}/graphql`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Nav-Consumer-Id': 'arbeidsrettet-dialog'
+    return fetchProtected<AktivitetsplanResponse>(
+        `${aktivitetBasePath}/graphql`,
+        {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Nav-Consumer-Id': 'arbeidsrettet-dialog',
+            },
+            body: JSON.stringify(queryBody(fnr || '')),
         },
-        body: JSON.stringify(queryBody(fnr || ''))
-    })
-        .then(sjekkStatuskode)
-        .then((it) => it.json())
-        .then(sjekkGraphqlFeil);
+        (response) => response.json(),
+    ).then(sjekkGraphqlFeil);
 };

@@ -1,6 +1,6 @@
 import z from 'zod';
 import { DialogApi } from '../../api/UseApiBasePath';
-import { sjekkStatuskode, toJson } from '../../utils/Fetch';
+import { fetchProtected, toJson } from '../../utils/Fetch';
 import { DialogData, KladdData, TilgangData } from '../../utils/Typer';
 import { captureMessage } from '../../utils/errorCapture';
 import { GraphqlError } from '../../utils/fetchErrors';
@@ -143,6 +143,17 @@ const rapporterValideringsfeil = (query: string, error: z.ZodError) => {
     captureMessage(`veilarbdialog graphql validation failed (${query}): ${JSON.stringify(issues)}`, 'warning');
 };
 
+const graphqlRequest = (payload: object) => {
+    return {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Nav-Consumer-Id': 'arbeidsrettet-dialog',
+        },
+        body: JSON.stringify(payload),
+    };
+}
+
 export const hentVeilarbdialogDataGraphql = async (
     fnr: string | undefined,
 ): Promise<
@@ -153,43 +164,31 @@ export const hentVeilarbdialogDataGraphql = async (
         stansVarsel: StansVarsel | null;
     }>
 > => {
-    return fetch(DialogApi.graphql, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Nav-Consumer-Id': 'arbeidsrettet-dialog',
-        },
-        body: JSON.stringify(queryBody(veilarbDialogDataQuery, fnr || '')),
-    })
-        .then(sjekkStatuskode)
-        .then(toJson)
-        .then((responseData) => {
-            const validationResult = hentVeilarbdialogDataSchema.safeParse(responseData.data);
-            if (!validationResult.success) {
-                rapporterValideringsfeil('hentVeilarbdialogData', validationResult.error);
-            }
-            return responseData;
-        });
+    return fetchProtected(
+        DialogApi.graphql,
+        graphqlRequest(queryBody(veilarbDialogDataQuery, fnr || '')),
+        toJson,
+    ).then((responseData) => {
+        const validationResult = hentVeilarbdialogDataSchema.safeParse(responseData.data);
+        if (!validationResult.success) {
+            rapporterValideringsfeil('hentVeilarbdialogData', validationResult.error);
+        }
+        return responseData;
+    });
 };
 
 export const hentDialogerGraphql = async (
     fnr: string | undefined,
 ): Promise<GraphqlResponse<{ dialoger: DialogData[]; kladder: KladdData[] }>> => {
-    return fetch(DialogApi.graphql, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Nav-Consumer-Id': 'arbeidsrettet-dialog',
-        },
-        body: JSON.stringify(queryBody(dialogDataQuery, fnr || '')),
-    })
-        .then(sjekkStatuskode)
-        .then(toJson)
-        .then((responseData) => {
-            const validationResult = hentDialogerSchema.safeParse(responseData.data);
-            if (!validationResult.success) {
-                rapporterValideringsfeil('hentDialoger', validationResult.error);
-            }
-            return responseData;
-        });
+    return fetchProtected(
+        DialogApi.graphql,
+        graphqlRequest(queryBody(dialogDataQuery, fnr || '')),
+        toJson,
+    ).then((responseData) => {
+        const validationResult = hentDialogerSchema.safeParse(responseData.data);
+        if (!validationResult.success) {
+            rapporterValideringsfeil('hentDialoger', validationResult.error);
+        }
+        return responseData;
+    });
 };

@@ -17,7 +17,7 @@ import HistoriskInfo from './HistoriskInfo';
 import { useRootLoaderData } from '../../routing/loaders';
 import { DialogData } from '../../utils/Typer';
 import { MaybeAktivitet } from '../AktivitetProvider';
-import { captureMessage } from '../../utils/errorCapture';
+import { captureMaybeError } from '../../utils/errorCapture';
 
 export const DialogTrad = () => {
     const [searchParams] = useSearchParams();
@@ -71,7 +71,7 @@ export const DialogTrad = () => {
                     window.dispatchEvent(new Event('aktivitetsplan.dialog.lest')); //lest teller i personflata
                 })
                 .catch((error) => {
-                    captureMessage(`Klarte ikke markere dialog som lest ${error.toString()}`);
+                    captureMaybeError('Klarte ikke markere dialog som lest', error);
                 });
         }
     }, [dialogId, lest, activeTab, activePersonflateTab, fnr]);

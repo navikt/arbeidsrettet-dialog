@@ -1,7 +1,15 @@
 /* Capture error without importing sentry */
 
 /* Make sure to not import sentry for types, just create a similar type */
-import { ClientError, ForbiddenError, InternalServerError, NetworkError, UnautorizedError } from './fetchErrors';
+import {
+    ClientError,
+    ForbiddenError,
+    InternalServerError,
+    NetworkError,
+    RequestAbortedByExpiredSessionError,
+    RequestBlockedByExpiredSessionError,
+    UnautorizedError,
+} from './fetchErrors';
 
 declare const window: {
     captureException: (exception: any) => void;
@@ -20,6 +28,10 @@ export const captureMessage: typeof window.captureMessage = (message, level) => 
 };
 
 export const captureMaybeError = (errorMessage: string, error: Error | any) => {
+    if (error instanceof RequestBlockedByExpiredSessionError ||
+        error instanceof RequestAbortedByExpiredSessionError) {
+        return;
+    }
     if (
         error instanceof UnautorizedError ||
         error instanceof ForbiddenError ||

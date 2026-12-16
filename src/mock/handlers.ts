@@ -2,7 +2,6 @@ import { DefaultBodyType, delay, http, HttpResponse, HttpResponseResolver, PathP
 
 import aktiviteter from './Aktivitet';
 import { arenaAktiviteter } from './Arena';
-import bruker from './Bruker';
 import {
     erUnder18,
     harAktivitetFeilerSkruddPa,
@@ -90,7 +89,6 @@ const sessionPayload = {
 };
 
 export const handlers = [
-    http.get('/auth/info', () => HttpResponse.json({ remainingSeconds: 60 * 60 })),
     http.get('https://login.ekstern.dev.nav.no/oauth2/session', () => HttpResponse.json(sessionPayload)),
     // veilarbdialog
     http.put('/veilarbdialog/api/dialog/:dialogId/les', lesDialog),
