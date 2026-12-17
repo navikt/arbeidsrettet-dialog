@@ -14,6 +14,20 @@ export class UnautorizedError extends Error {
     }
 }
 
+export class RequestBlockedByExpiredSessionError extends Error {
+    constructor() {
+        super('Protected request not sent because the session is marked as expired');
+        this.name = 'RequestBlockedByExpiredSessionError';
+    }
+}
+
+export class RequestAbortedByExpiredSessionError extends Error {
+    constructor() {
+        super('In-flight protected request aborted because the session was marked as expired');
+        this.name = 'RequestAbortedByExpiredSessionError';
+    }
+}
+
 export class ForbiddenError extends Error {
     response: Response;
     constructor(response: Response) {

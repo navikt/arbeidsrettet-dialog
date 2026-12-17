@@ -51,7 +51,6 @@ export interface DialogDataProviderType {
 export type StansVarsel = { tilhorendeDialogId: number | undefined };
 
 export interface DialogState {
-    isSessionExpired: boolean;
     status: Status;
     sistOppdatert: Date;
     dialoger: DialogData[];

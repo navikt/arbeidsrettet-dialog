@@ -1,4 +1,14 @@
-import { ClientError, ForbiddenError, InternalServerError, NetworkError, UnautorizedError } from './fetchErrors';
+import { captureMessage } from './errorCapture';
+import {
+    ClientError,
+    ForbiddenError,
+    InternalServerError,
+    NetworkError,
+    RequestAbortedByExpiredSessionError,
+    RequestBlockedByExpiredSessionError,
+    UnautorizedError,
+} from './fetchErrors';
+import { expireSession, sessionStore } from './sessionStore';
 
 function getCookie(name: string) {
     const re = new RegExp(`${name}=([^;]+)`);
@@ -15,22 +25,55 @@ function getHeaders() {
     };
 }
 
-export const REQUEST_CONFIG: RequestInit = {
+const REQUEST_CONFIG: RequestInit = {
     credentials: 'same-origin',
-    headers: getHeaders()
+    headers: getHeaders(),
+
 };
 
 export function fetchData<T>(url: string, config: RequestInit = {}): Promise<T> {
-    return fetch(url, { ...config, ...REQUEST_CONFIG })
-        .then(sjekkStatuskode)
-        .then(toJson);
+    return fetchProtected(url, { ...config, ...REQUEST_CONFIG }, toJson);
 }
 
-export async function sjekkStatuskode(response: Response) {
+export async function fetchProtected<T>(
+    url: string,
+    config: RequestInit,
+    readBody: (response: Response) => T | Promise<T>,
+): Promise<T> {
+    const {
+        isSessionExpired,
+        requestAbortController: { signal: sessionAbortSignal },
+    } = sessionStore.getState();
+    if (isSessionExpired) {
+        captureMessage('protected_request_blocked_after_401', 'warning');
+        throw new RequestBlockedByExpiredSessionError();
+    }
+
+    const signal = config.signal ? AbortSignal.any([sessionAbortSignal, config.signal]) : sessionAbortSignal;
+    try {
+        const response = await fetch(url, { ...config, signal });
+        signal.throwIfAborted();
+        const result = await readBody(await handterStatuskode(response));
+        signal.throwIfAborted();
+        return result;
+    } catch (error) {
+        if (
+            error instanceof DOMException &&
+            error.name === 'AbortError' &&
+            signal.reason instanceof RequestAbortedByExpiredSessionError
+        ) {
+            throw signal.reason;
+        }
+        throw error;
+    }
+}
+
+async function handterStatuskode(response: Response) {
     if (response.status >= 200 && response.status < 300 && response.ok) {
         return response;
     }
     if (response.status === 401) {
+        expireSession();
         throw new UnautorizedError(response);
     }
     if (response.status === 403) {
