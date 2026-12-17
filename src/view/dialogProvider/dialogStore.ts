@@ -6,11 +6,11 @@ import { fetchData } from '../../utils/Fetch';
 import { DialogApi } from '../../api/UseApiBasePath';
 import { isAfter } from 'date-fns';
 import { devtools } from 'zustand/middleware';
-import { EventType, closeWebsocket, listenForNyDialogEvents } from '../../api/nyDialogWs';
+import { EventType, listenForNyDialogEvents } from '../../api/nyDialogWs';
 import { useShallow } from 'zustand/react/shallow';
 import { hentDialogerGraphql, hentVeilarbdialogDataGraphql } from './dialogGraphql';
 import { eqKladd, KladdStore } from '../KladdProvider';
-import { captureMaybeError, captureMessage } from '../../utils/errorCapture';
+import { captureMaybeError } from '../../utils/errorCapture';
 import { sessionStore } from '../../utils/sessionStore';
 
 export const initDialogState: DialogState = {
@@ -20,6 +20,39 @@ export const initDialogState: DialogState = {
     dialoger: [],
 };
 
+interface PollOptions {
+    fnr: string | undefined;
+    useWebsockets: boolean;
+    erBruker: boolean;
+}
+
+type PollConfig = { fnr: string | undefined; mode: 'interval' } | { fnr: string; mode: 'websocket' };
+type ActivePoll = Readonly<PollConfig & { stop: () => void }>;
+
+function getPollConfig({ fnr, useWebsockets, erBruker }: PollOptions): PollConfig | null {
+    if (erBruker) {
+        return { fnr, mode: 'interval' };
+    } else if (fnr) {
+        return { fnr, mode: useWebsockets ? 'websocket' : 'interval' };
+    } else {
+        return null;
+    }
+}
+
+function startIntervalPoll(poll: () => Promise<void>) {
+    const interval = setInterval(poll, 10_000);
+    return () => clearInterval(interval);
+}
+
+function subscribeToWebsocketWithHttpFallback(fnr: string, refresh: () => Promise<void>, fallbackHttpPoll: () => Promise<void>) {
+    try {
+        return listenForNyDialogEvents(refresh, fnr, [EventType.NY_DIALOGMELDING_FRA_BRUKER_TIL_NAV]);
+    } catch (error) {
+        captureMaybeError('Kunne ikke opprette WebSocket for dialog. Bruker HTTP-polling.', error);
+        return startIntervalPoll(fallbackHttpPoll);
+    }
+}
+
 type DialogStore = DialogState &
     KladdStore & {
         kladder: KladdData[];
@@ -28,13 +61,13 @@ type DialogStore = DialogState &
         hentDialoger: (fnr: string | undefined) => Promise<void>;
         /* Dialoger, kladder, tilgang og stansVarsel */
         hentVeilarbdialogData: (fnr: string | undefined) => Promise<void>;
-        pollForChanges: (fnr: string | undefined) => Promise<void>;
-        configurePoll(config: { fnr: string | undefined; useWebsockets: boolean; erBruker: boolean }): void;
+        pollForChangesUsingHttp: (fnr: string | undefined) => Promise<void>;
+        subscribeToMessages(options: PollOptions): void;
         updateDialogInDialoger: (dialogData: DialogData) => DialogData;
         updateDialogWithNewDialog: (dialogData: DialogData) => DialogData;
         stopPolling: () => void;
         setStatus: (status: Status, actionName?: string) => void;
-        pollInterval: ReturnType<typeof setInterval> | undefined;
+        activePoll: ActivePoll | null;
         nyDialog: (melding: NyTradArgs) => Promise<DialogData | undefined>;
         nyMelding: (melding: NyMeldingArgs) => Promise<DialogData | undefined>;
         sendMelding: (melding: NyDialogMeldingData) => Promise<DialogData | undefined>;
@@ -46,7 +79,7 @@ export const useDialogStore = create(
             // Data
             // Try to keeep flat datastructure, Zustand "automerges" state on first level only
             ...initDialogState,
-            pollInterval: undefined,
+            activePoll: null,
             kladder: [] as KladdData[],
             kladdStatus: Status.INITIAL,
             // Actions / functions / mutations
@@ -145,67 +178,53 @@ export const useDialogStore = create(
                         );
                     });
             },
-            configurePoll({ fnr, useWebsockets, erBruker }) {
-                if (sessionStore.getState().isSessionExpired || (!erBruker && !fnr)) return;
-                const { pollForChanges, stopPolling } = get();
-                stopPolling();
-                const pollOnGivenFnr = () => {
-                    const interval = onIntervalWithCleanup(() => pollForChanges(fnr));
-                    set(
-                        () => ({
-                            pollInterval: interval,
-                        }),
-                        false,
-                        'setPollInterval',
-                    );
-                };
-                if (erBruker) {
-                    return pollOnGivenFnr();
-                } else {
-                    if (useWebsockets) {
-                        try {
-                            const { silentlyHentDialoger } = get();
-                            return listenForNyDialogEvents(() => silentlyHentDialoger(fnr), fnr, [
-                                EventType.NY_DIALOGMELDING_FRA_BRUKER_TIL_NAV,
-                            ]);
-                        } catch (e) {
-                            // Fallback to http-polling if anything fails
-                            return pollOnGivenFnr();
-                        }
-                    } else {
-                        return pollOnGivenFnr();
-                    }
+            subscribeToMessages(options) {
+                const { activePoll, stopPolling, pollForChangesUsingHttp, silentlyHentDialoger } = get();
+                const config = sessionStore.getState().isSessionExpired ? null : getPollConfig(options);
+
+                if (!config) {
+                    stopPolling();
+                } else if (activePoll?.fnr !== config.fnr || activePoll?.mode !== config.mode) {
+                    stopPolling();
+                    const pollOnFnrUsingHttp = () => pollForChangesUsingHttp(config.fnr);
+                    const stop =
+                        config.mode === 'websocket'
+                            ? subscribeToWebsocketWithHttpFallback(
+                                  config.fnr,
+                                  () => silentlyHentDialoger(config.fnr),
+                                  pollOnFnrUsingHttp,
+                              )
+                            : startIntervalPoll(pollOnFnrUsingHttp);
+                    set({ activePoll: { ...config, stop } }, false, 'subscribeToMessages');
                 }
             },
             stopPolling: () => {
-                const { pollInterval } = get();
-                if (pollInterval) {
-                    clearInterval(pollInterval);
-                    set(
-                        () => ({
-                            pollInterval: undefined,
-                        }),
-                        false,
-                        'clearPollInterval',
-                    );
+                const { activePoll } = get();
+                if (activePoll) {
+                    set({ activePoll: null }, false, 'stopPolling');
+                    activePoll.stop();
                 }
-                closeWebsocket();
             },
-            pollForChanges: async (fnr) => {
+            pollForChangesUsingHttp: async (fnr) => {
                 try {
-                    let { sistOppdatert: remoteSistOppdatert } = await fetchData<SistOppdatert>(
+                    const { activePoll } = get();
+                    const { sistOppdatert: remoteSistOppdatert } = await fetchData<SistOppdatert>(
                         DialogApi.sistOppdatert,
                         {
                             method: 'POST',
                             body: !fnr ? undefined : JSON.stringify({ fnr }),
                         },
                     );
-                    const { silentlyHentDialoger, sistOppdatert: localSistOppdatert } = get();
-                    if (!!remoteSistOppdatert && isAfter(remoteSistOppdatert, localSistOppdatert)) {
-                        await silentlyHentDialoger(fnr);
+                    const state = get();
+                    if (
+                        state.activePoll === activePoll &&
+                        remoteSistOppdatert &&
+                        isAfter(remoteSistOppdatert, state.sistOppdatert)
+                    ) {
+                        await state.silentlyHentDialoger(fnr);
                     }
-                } catch (e) {
-                    captureMaybeError(`Kunne ikke hente sist oppdatert ${e?.toString()}`, e);
+                } catch (error) {
+                    captureMaybeError('Kunne ikke hente sist oppdatert', error);
                 }
             },
             setStatus: (status: Status, actionName: string = 'dialogStore/setStatus') => {
@@ -322,14 +341,3 @@ export const useHentDialoger = () => useDialogStore(useShallow((store) => store.
 export const useSilentlyHentDialoger = () => useDialogStore(useShallow((store) => store.silentlyHentDialoger));
 export const useHarSkrivetilgangTilBruker = () => useDialogStore((store) => store.tilgang?.harSkrivetilgangTilBruker);
 export const useGjeldendeStansVarselDialogId = () => useDialogStore((store) => store.stansVarsel?.tilhorendeDialogId);
-
-const onIntervalWithCleanup = (pollForChanges: () => Promise<void>) => {
-    let interval: ReturnType<typeof setInterval>;
-    interval = setInterval(() => {
-        pollForChanges().catch((e) => {
-            captureMessage('Klarte ikke polle sistOppdatert');
-            clearInterval(interval);
-        });
-    }, 10000);
-    return interval;
-};

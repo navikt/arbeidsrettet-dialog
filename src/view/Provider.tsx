@@ -31,14 +31,13 @@ interface Props {
 }
 
 export function Provider(props: Props) {
-    const { fnr, children, visAktivitetDefault } = props;
+    const { fnr, children, visAktivitetDefault, erVeileder } = props;
     const { data: feature, status: featureStatus } = useFeatureToggleProvider();
     const dialogDataProvider = useDialogDataProvider();
-    const erVeileder = useErVeileder();
 
-    const { configurePoll, stopPolling, dialogstatus } = useDialogStore(
+    const { subscribeToMessages, stopPolling, dialogstatus } = useDialogStore(
         useShallow((store) => ({
-            configurePoll: store.configurePoll,
+            subscribeToMessages: store.subscribeToMessages,
             stopPolling: store.stopPolling,
             dialogstatus: store.status,
         })),
@@ -46,21 +45,22 @@ export function Provider(props: Props) {
 
     useEffect(() => {
         return () => stopPolling();
-    }, [fnr]);
+    }, [fnr, stopPolling]);
 
     const dialogStatusOk = hasData(dialogstatus);
     const featureStatusOk = hasData(featureStatus);
 
     const klarTilAaPolle = dialogStatusOk && featureStatusOk;
+    const useWebsockets = feature?.['arbeidsrettet-dialog.websockets'] ?? false;
 
     useEffect(() => {
         if (!klarTilAaPolle) return;
-        configurePoll({
+        subscribeToMessages({
             erBruker: !erVeileder,
             fnr,
-            useWebsockets: feature['arbeidsrettet-dialog.websockets'],
+            useWebsockets,
         });
-    }, [klarTilAaPolle, fnr]);
+    }, [klarTilAaPolle, fnr, erVeileder, useWebsockets, subscribeToMessages]);
 
     return (
         <DialogContext.Provider value={dialogDataProvider}>

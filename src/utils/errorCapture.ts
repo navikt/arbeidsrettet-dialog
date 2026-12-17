@@ -1,4 +1,4 @@
-/* Capture error without importing sentry */
+/* Capture error without re-importing nais-apm + faro for veileder because its already imported in host app (veilarbpersonflate) */
 
 /* Make sure to not import sentry for types, just create a similar type */
 import {

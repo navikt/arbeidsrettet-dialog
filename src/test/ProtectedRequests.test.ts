@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { hentAktiviteterGraphql } from '../api/aktivitetsplanGraphql';
-import { closeWebsocket, listenForNyDialogEvents } from '../api/nyDialogWs';
 import { captureMaybeError } from '../utils/errorCapture';
 import { fetchData } from '../utils/Fetch';
 import {
@@ -15,7 +14,6 @@ import { useDialogStore } from '../view/dialogProvider/dialogStore';
 describe('Protected requests', () => {
     afterEach(() => {
         useDialogStore.getState().stopPolling();
-        closeWebsocket();
         sessionStore.setState({ isSessionExpired: false, requestAbortController: new AbortController() });
         vi.useRealTimers();
         vi.unstubAllGlobals();
@@ -91,7 +89,7 @@ describe('Protected requests', () => {
         expect(reportError).toHaveBeenCalledOnce();
     });
 
-    test('a ticket 401 stops dialog polling and cancels a queued WebSocket reconnect', async () => {
+    test('a ticket 401 clears the active registration and closes the socket without reconnecting', async () => {
         vi.useFakeTimers();
         const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 401 }));
         vi.stubGlobal('fetch', fetch);
@@ -102,13 +100,11 @@ describe('Protected requests', () => {
         vi.stubGlobal('WebSocket', connect);
 
         const dialogStore = useDialogStore.getState();
-        dialogStore.configurePoll({ fnr: undefined, useWebsockets: false, erBruker: true });
-        listenForNyDialogEvents(vi.fn(), 'test-user', []);
-        socket.onclose?.();
+        dialogStore.subscribeToMessages({ fnr: 'test-user', useWebsockets: true, erBruker: false });
         await vi.advanceTimersByTimeAsync(0);
 
         expect(sessionStore.getState().isSessionExpired).toBe(true);
-        expect(useDialogStore.getState().pollInterval).toBeUndefined();
+        expect(useDialogStore.getState().activePoll).toBeNull();
         expect(socket.close).toHaveBeenCalledOnce();
         await vi.advanceTimersByTimeAsync(20_000);
         expect(connect).toHaveBeenCalledOnce();

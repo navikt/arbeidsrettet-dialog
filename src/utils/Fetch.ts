@@ -28,6 +28,7 @@ function getHeaders() {
 const REQUEST_CONFIG: RequestInit = {
     credentials: 'same-origin',
     headers: getHeaders(),
+
 };
 
 export function fetchData<T>(url: string, config: RequestInit = {}): Promise<T> {
