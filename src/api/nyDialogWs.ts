@@ -1,31 +1,34 @@
 import { v4 as uuidv4 } from 'uuid';
-import { captureMaybeError } from '../utils/errorCapture';
+import { Env, getEnv } from '../utils/envUtil';
+import { captureMessage } from '../utils/errorCapture';
 import { fetchProtected } from '../utils/Fetch';
+import { ClientError, ForbiddenError, InternalServerError, NetworkError, UnautorizedError } from '../utils/fetchErrors';
+import { apiBasePath } from './UseApiBasePath';
 
-const PLEASE_URL = (import.meta.env.VITE_PLEASE_API_URL || '').replace('https://', '');
+const pleaseHosts = {
+    [Env.Local]: window.location.host,
+    [Env.Dev]: 'please.ekstern.dev.nav.no',
+    [Env.Prod]: 'please.nav.no',
+};
+const pleaseHost = (import.meta.env.VITE_PLEASE_API_URL || pleaseHosts[getEnv()])
+    .replace(/^(https?|wss?):\/\//, '')
+    .replace(/\/$/, '');
 const ticketUrl = `/please/ws-auth-ticket`;
-const socketUrl = `ws://${PLEASE_URL}/ws`;
-
-enum EventTypes {
-    NY_MELDING = 'NY_DIALOGMELDING_FRA_BRUKER_TIL_NAV',
-}
+const socketUrl = `wss://${pleaseHost}/ws`;
 
 export enum EventType {
     NY_DIALOGMELDING_FRA_BRUKER_TIL_NAV = 'NY_DIALOGMELDING_FRA_BRUKER_TIL_NAV',
     NY_DIALOGMELDING_FRA_NAV_TIL_BRUKER = 'NY_DIALOGMELDING_FRA_NAV_TIL_BRUKER',
 }
 
-interface SubscriptionPayload {
-    subscriptionKey: string;
-    events: EventType[];
-}
+export type DialogSubscription = { erBruker: true } | { erBruker: false; fnr: string };
 
 const maxRetries = 10;
-const getTicket = (body: SubscriptionPayload, signal: AbortSignal): Promise<string> => {
+const getTicket = (options: DialogSubscription, event: EventType, signal: AbortSignal): Promise<string> => {
     return fetchProtected(
-        ticketUrl,
+        options.erBruker ? `${apiBasePath}${ticketUrl}/bruker` : ticketUrl,
         {
-            body: JSON.stringify(body),
+            body: options.erBruker ? undefined : JSON.stringify({ subscriptionKey: options.fnr, events: [event] }),
             method: 'POST',
             signal,
             headers: {
@@ -38,6 +41,18 @@ const getTicket = (body: SubscriptionPayload, signal: AbortSignal): Promise<stri
     );
 };
 
+function describeTicketError(error: unknown): string {
+    if (
+        error instanceof ClientError ||
+        error instanceof ForbiddenError ||
+        error instanceof InternalServerError ||
+        error instanceof NetworkError ||
+        error instanceof UnautorizedError
+    ) {
+        return `HTTP ${error.response.status}`;
+    }
+    return error instanceof TypeError ? 'TypeError' : 'ukjent feil';
+}
 
 const maxDelayMs = 10 * 1000
 const initialDelayMs = 1000
@@ -51,22 +66,34 @@ const reconnectTimeWithJitter = (retriesLeft: number) => {
     return timeout + jitterMs
 }
 
-export const listenForNyDialogEvents = (callback: () => void, fnr: string, events: EventType[]) => {
-    const body = { subscriptionKey: fnr, events };
+export const listenForNyDialogEvents = (callback: () => void, options: DialogSubscription, onUnavailable: () => void) => {
+    const eventType = options.erBruker
+        ? EventType.NY_DIALOGMELDING_FRA_NAV_TIL_BRUKER
+        : EventType.NY_DIALOGMELDING_FRA_BRUKER_TIL_NAV;
+    const eventMessage = JSON.stringify(eventType);
     const subscription = new AbortController();
 
+    function unavailable(reason: string) {
+        if (subscription.signal.aborted) return;
+        captureMessage(reason, 'warning');
+        subscription.abort();
+        onUnavailable();
+    }
+
     function scheduleReconnect(retriesLeft: number) {
-        if (!subscription.signal.aborted && retriesLeft > 0) {
-            const timer = setTimeout(() => {
+        if (subscription.signal.aborted) return;
+        if (retriesLeft === 0) {
+            unavailable('WebSocket for dialog kunne ikke koble til på nytt. Bruker HTTP-polling.');
+        } else {
+            const reconnectScheduledTimer = setTimeout(() => {
                 subscription.signal.removeEventListener('abort', cancelReconnect);
                 try {
                     connect(retriesLeft - 1);
-                } catch (error) {
-                    captureMaybeError('Failed to reconnect dialog WebSocket', error);
+                } catch {
                     scheduleReconnect(retriesLeft - 1);
                 }
             }, reconnectTimeWithJitter(retriesLeft));
-            const cancelReconnect = () => clearTimeout(timer);
+            const cancelReconnect = () => clearTimeout(reconnectScheduledTimer);
             subscription.signal.addEventListener('abort', cancelReconnect, { once: true });
         }
     }
@@ -75,46 +102,63 @@ export const listenForNyDialogEvents = (callback: () => void, fnr: string, event
         const connection = new WebSocket(socketUrl);
         const lifetime = new AbortController();
 
-        const disconnect = () => {
+        const cleanupSocket = () => {
+            clearTimeout(authTimeout);
             // End this connection's ticket request even when the subscription will reconnect.
             lifetime.abort();
-            connection.onopen = connection.onmessage = connection.onclose = null;
-            subscription.signal.removeEventListener('abort', stopConnection);
+            connection.onopen = null;
+            connection.onmessage = null;
+            connection.onclose = null;
+            subscription.signal.removeEventListener('abort', closeSocket);
         };
-        const stopConnection = () => {
-            disconnect();
+        const closeSocket = () => {
+            cleanupSocket();
             connection.close();
         };
-        subscription.signal.addEventListener('abort', stopConnection, { once: true });
-
+        subscription.signal.addEventListener('abort', closeSocket, { once: true });
+        const retry = () => {
+            closeSocket();
+            scheduleReconnect(retriesLeft);
+        };
+        
+        const authTimeout = setTimeout(retry, 10_000);
         const authenticate = async () => {
             try {
-                const ticket = await getTicket(body, lifetime.signal);
+                const ticket = await getTicket(options, eventType, lifetime.signal);
                 if (!lifetime.signal.aborted) {
                     if (connection.readyState === WebSocket.OPEN) connection.send(ticket);
                     else connection.onopen = () => connection.send(ticket);
                 }
             } catch (error) {
                 if (!lifetime.signal.aborted) {
-                    captureMaybeError('Failed to authenticate dialog WebSocket', error);
+                    unavailable(
+                        `Kunne ikke hente WebSocket-ticket for dialog (${describeTicketError(error)}). Bruker HTTP-polling.`,
+                    );
                 }
             }
         };
 
         connection.onclose = () => {
-            disconnect();
+            cleanupSocket();
             scheduleReconnect(retriesLeft);
         };
         connection.onmessage = (event) => {
-            if (event.data === 'INVALID_TOKEN') {
-                void authenticate();
-            } else if (event.data !== 'AUTHENTICATED') {
-                if (JSON.parse(event.data) === EventTypes.NY_MELDING) callback();
+            if (event.data === 'AUTHENTICATED') {
+                clearTimeout(authTimeout);
+                retriesLeft = maxRetries;
+            } else if (event.data === 'INVALID_TOKEN' || event.data === 'FAILED_TO_CONSUME_AUTH_TICKET') {
+                retry();
+            } else if (event.data === eventMessage) {
+                callback();
             }
         };
         void authenticate();
     }
 
-    connect(maxRetries);
+    try {
+        connect(maxRetries);
+    } catch {
+        unavailable('Kunne ikke åpne WebSocket for dialog. Bruker HTTP-polling.');
+    }
     return () => subscription.abort();
 };
