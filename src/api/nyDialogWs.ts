@@ -2,6 +2,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { Env, getEnv } from '../utils/envUtil';
 import { captureMessage } from '../utils/errorCapture';
 import { fetchProtected } from '../utils/Fetch';
+import { ClientError, ForbiddenError, InternalServerError, NetworkError, UnautorizedError } from '../utils/fetchErrors';
 import { apiBasePath } from './UseApiBasePath';
 
 const pleaseHosts = {
@@ -40,6 +41,18 @@ const getTicket = (options: DialogSubscription, event: EventType, signal: AbortS
     );
 };
 
+function describeTicketError(error: unknown): string {
+    if (
+        error instanceof ClientError ||
+        error instanceof ForbiddenError ||
+        error instanceof InternalServerError ||
+        error instanceof NetworkError ||
+        error instanceof UnautorizedError
+    ) {
+        return `HTTP ${error.response.status}`;
+    }
+    return error instanceof TypeError ? 'TypeError' : 'ukjent feil';
+}
 
 const maxDelayMs = 10 * 1000
 const initialDelayMs = 1000
@@ -72,7 +85,7 @@ export const listenForNyDialogEvents = (callback: () => void, options: DialogSub
         if (retriesLeft === 0) {
             unavailable('WebSocket for dialog kunne ikke koble til på nytt. Bruker HTTP-polling.');
         } else {
-            const timer = setTimeout(() => {
+            const reconnectScheduledTimer = setTimeout(() => {
                 subscription.signal.removeEventListener('abort', cancelReconnect);
                 try {
                     connect(retriesLeft - 1);
@@ -80,7 +93,7 @@ export const listenForNyDialogEvents = (callback: () => void, options: DialogSub
                     scheduleReconnect(retriesLeft - 1);
                 }
             }, reconnectTimeWithJitter(retriesLeft));
-            const cancelReconnect = () => clearTimeout(timer);
+            const cancelReconnect = () => clearTimeout(reconnectScheduledTimer);
             subscription.signal.addEventListener('abort', cancelReconnect, { once: true });
         }
     }
@@ -89,24 +102,26 @@ export const listenForNyDialogEvents = (callback: () => void, options: DialogSub
         const connection = new WebSocket(socketUrl);
         const lifetime = new AbortController();
 
-        const disconnect = () => {
+        const cleanupSocket = () => {
             clearTimeout(authTimeout);
             // End this connection's ticket request even when the subscription will reconnect.
             lifetime.abort();
-            connection.onopen = connection.onmessage = connection.onclose = null;
-            subscription.signal.removeEventListener('abort', stopConnection);
+            connection.onopen = null;
+            connection.onmessage = null;
+            connection.onclose = null;
+            subscription.signal.removeEventListener('abort', closeSocket);
         };
-        const stopConnection = () => {
-            disconnect();
+        const closeSocket = () => {
+            cleanupSocket();
             connection.close();
         };
-        subscription.signal.addEventListener('abort', stopConnection, { once: true });
+        subscription.signal.addEventListener('abort', closeSocket, { once: true });
         const retry = () => {
-            stopConnection();
+            closeSocket();
             scheduleReconnect(retriesLeft);
         };
+        
         const authTimeout = setTimeout(retry, 10_000);
-
         const authenticate = async () => {
             try {
                 const ticket = await getTicket(options, eventType, lifetime.signal);
@@ -114,26 +129,25 @@ export const listenForNyDialogEvents = (callback: () => void, options: DialogSub
                     if (connection.readyState === WebSocket.OPEN) connection.send(ticket);
                     else connection.onopen = () => connection.send(ticket);
                 }
-            } catch {
+            } catch (error) {
                 if (!lifetime.signal.aborted) {
-                    unavailable('Kunne ikke hente WebSocket-ticket for dialog. Bruker HTTP-polling.');
+                    unavailable(
+                        `Kunne ikke hente WebSocket-ticket for dialog (${describeTicketError(error)}). Bruker HTTP-polling.`,
+                    );
                 }
             }
         };
 
         connection.onclose = () => {
-            disconnect();
+            cleanupSocket();
             scheduleReconnect(retriesLeft);
         };
         connection.onmessage = (event) => {
             if (event.data === 'AUTHENTICATED') {
                 clearTimeout(authTimeout);
-                if (retriesLeft < maxRetries) callback();
                 retriesLeft = maxRetries;
-            } else if (event.data === 'INVALID_TOKEN') {
+            } else if (event.data === 'INVALID_TOKEN' || event.data === 'FAILED_TO_CONSUME_AUTH_TICKET') {
                 retry();
-            } else if (event.data === 'FAILED_TO_CONSUME_AUTH_TICKET') {
-                unavailable('Please kunne ikke bruke WebSocket-ticket for dialog. Bruker HTTP-polling.');
             } else if (event.data === eventMessage) {
                 callback();
             }
