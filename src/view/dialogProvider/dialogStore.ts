@@ -6,7 +6,7 @@ import { fetchData } from '../../utils/Fetch';
 import { DialogApi } from '../../api/UseApiBasePath';
 import { isAfter } from 'date-fns';
 import { devtools } from 'zustand/middleware';
-import { EventType, listenForNyDialogEvents } from '../../api/nyDialogWs';
+import { DialogSubscription, listenForNyDialogEvents } from '../../api/nyDialogWs';
 import { useShallow } from 'zustand/react/shallow';
 import { hentDialogerGraphql, hentVeilarbdialogDataGraphql } from './dialogGraphql';
 import { eqKladd, KladdStore } from '../KladdProvider';
@@ -26,17 +26,19 @@ interface PollOptions {
     erBruker: boolean;
 }
 
-type PollConfig = { fnr: string | undefined; mode: 'interval' } | { fnr: string; mode: 'websocket' };
+type PollConfig =
+    | { fnr: undefined; mode: 'interval' }
+    | { fnr: undefined; mode: 'websocket'; erBruker: true }
+    | { fnr: string; mode: 'websocket'; erBruker: false };
 type ActivePoll = Readonly<PollConfig & { stop: () => void }>;
 
 function getPollConfig({ fnr, useWebsockets, erBruker }: PollOptions): PollConfig | null {
     if (erBruker) {
-        return { fnr, mode: 'interval' };
-    } else if (fnr) {
-        return { fnr, mode: useWebsockets ? 'websocket' : 'interval' };
-    } else {
-        return null;
+        return useWebsockets
+            ? { fnr: undefined, mode: 'websocket', erBruker: true }
+            : { fnr: undefined, mode: 'interval' };
     }
+    return fnr ? { fnr, mode: 'websocket', erBruker: false } : null;
 }
 
 function startIntervalPoll(poll: () => Promise<void>) {
@@ -44,13 +46,19 @@ function startIntervalPoll(poll: () => Promise<void>) {
     return () => clearInterval(interval);
 }
 
-function subscribeToWebsocketWithHttpFallback(fnr: string, refresh: () => Promise<void>, fallbackHttpPoll: () => Promise<void>) {
-    try {
-        return listenForNyDialogEvents(refresh, fnr, [EventType.NY_DIALOGMELDING_FRA_BRUKER_TIL_NAV]);
-    } catch (error) {
-        captureMaybeError('Kunne ikke opprette WebSocket for dialog. Bruker HTTP-polling.', error);
-        return startIntervalPoll(fallbackHttpPoll);
-    }
+function subscribeToWebsocketWithHttpFallback(
+    subscription: DialogSubscription,
+    refresh: () => Promise<void>,
+    fallbackHttpPoll: () => Promise<void>,
+) {
+    let stopInterval: (() => void) | undefined;
+    const stopWebsocket = listenForNyDialogEvents(refresh, subscription, () => {
+        stopInterval = startIntervalPoll(fallbackHttpPoll);
+    });
+    return () => {
+        stopWebsocket();
+        stopInterval?.();
+    };
 }
 
 type DialogStore = DialogState &
@@ -190,7 +198,7 @@ export const useDialogStore = create(
                     const stop =
                         config.mode === 'websocket'
                             ? subscribeToWebsocketWithHttpFallback(
-                                  config.fnr,
+                                  config,
                                   () => silentlyHentDialoger(config.fnr),
                                   pollOnFnrUsingHttp,
                               )

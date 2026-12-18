@@ -4,6 +4,7 @@ import { Status, hasData } from '../api/typer';
 import { AktivitetToggleProvider } from './AktivitetToggleContext';
 import { DialogContext, useDialogDataProvider } from './DialogProvider';
 import { useFeatureToggleProvider } from '../featureToggle/FeatureToggleProvider';
+import { FeatureToggle } from '../featureToggle/const';
 import { ViewStateProvider } from './ViewState';
 import { useDialogStore } from './dialogProvider/dialogStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -50,8 +51,8 @@ export function Provider(props: Props) {
     const dialogStatusOk = hasData(dialogstatus);
     const featureStatusOk = hasData(featureStatus);
 
-    const klarTilAaPolle = dialogStatusOk && featureStatusOk;
-    const useWebsockets = feature?.['arbeidsrettet-dialog.websockets'] ?? false;
+    const klarTilAaPolle = dialogStatusOk && (erVeileder || featureStatusOk || featureStatus === Status.ERROR);
+    const useWebsockets = featureStatusOk && feature[FeatureToggle.USE_WEBSOCKETS] === true;
 
     useEffect(() => {
         if (!klarTilAaPolle) return;
