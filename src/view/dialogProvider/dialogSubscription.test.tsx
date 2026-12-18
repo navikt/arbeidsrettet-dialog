@@ -13,6 +13,7 @@ describe('Dialog polling lifecycle', () => {
     afterEach(() => {
         useDialogStore.getState().stopPolling();
         vi.useRealTimers();
+        vi.restoreAllMocks();
         vi.unstubAllGlobals();
     });
 
@@ -30,6 +31,7 @@ describe('Dialog polling lifecycle', () => {
     });
 
     it('cancels the old reconnect and ignores its late ticket when the FNR changes', async () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.999999);
         const oldConnection = new TestSocket();
         const newConnection = new TestSocket();
         const connect = vi
@@ -60,7 +62,7 @@ describe('Dialog polling lifecycle', () => {
         subscribeToMessages({ ...config, fnr: 'second' });
 
         oldTicket.resolve(new Response('old ticket'));
-        await vi.advanceTimersByTimeAsync(1000);
+        await vi.advanceTimersByTimeAsync(4000);
         expect(connect).toHaveBeenCalledTimes(2);
         expect(oldConnection.send).not.toHaveBeenCalled();
         expect(newConnection.send.mock.calls).toEqual([['new ticket']]);
@@ -70,6 +72,7 @@ describe('Dialog polling lifecycle', () => {
     });
 
     it('aborts the closed socket’s ticket request before reconnecting to the same FNR', async () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0);
         const closedSocket = new TestSocket();
         const reconnectedSocket = new TestSocket();
         const connect = vi
@@ -97,5 +100,32 @@ describe('Dialog polling lifecycle', () => {
 
         expect(closedSocket.send).not.toHaveBeenCalled();
         expect(reconnectedSocket.send.mock.calls).toEqual([['fresh ticket']]);
+    });
+
+    it('adds jitter to each retry and increases the base delay after a failed reconnect', async () => {
+        vi.spyOn(Math, 'random').mockReturnValueOnce(0.999999).mockReturnValueOnce(0);
+        const sockets = [new TestSocket(), new TestSocket(), new TestSocket()];
+        const connect = vi.fn(function (): TestSocket {
+            return sockets[connect.mock.calls.length - 1];
+        });
+        vi.stubGlobal('WebSocket', Object.assign(connect, { OPEN: TestSocket.OPEN }));
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockImplementation(() => Promise.resolve(new Response('ticket'))),
+        );
+
+        useDialogStore.getState().subscribeToMessages({ fnr: 'first', erBruker: false, useWebsockets: true });
+
+        sockets[0].onclose?.();
+        await vi.advanceTimersByTimeAsync(3999);
+        expect(connect).toHaveBeenCalledTimes(1);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(connect).toHaveBeenCalledTimes(2);
+
+        sockets[1].onclose?.();
+        await vi.advanceTimersByTimeAsync(1999);
+        expect(connect).toHaveBeenCalledTimes(2);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(connect).toHaveBeenCalledTimes(3);
     });
 });

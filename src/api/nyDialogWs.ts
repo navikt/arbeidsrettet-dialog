@@ -38,6 +38,19 @@ const getTicket = (body: SubscriptionPayload, signal: AbortSignal): Promise<stri
     );
 };
 
+
+const maxDelayMs = 10 * 1000
+const initialDelayMs = 1000
+const delayStepMs = 1000
+const reconnectTimeWithJitter = (retriesLeft: number) => {
+    const attempt = maxRetries - retriesLeft
+    /* Start with 1000ms and add 1000ms each attempt, max 10 seconds */
+    const timeout = Math.min(maxDelayMs, initialDelayMs + (attempt * delayStepMs))
+    /* Add jitter to spread load when pods shut down all connections, between 0 and 3000 milliseconds */
+    const jitterMs = Math.floor(Math.random() * 31) * 100;
+    return timeout + jitterMs
+}
+
 export const listenForNyDialogEvents = (callback: () => void, fnr: string, events: EventType[]) => {
     const body = { subscriptionKey: fnr, events };
     const subscription = new AbortController();
@@ -52,7 +65,7 @@ export const listenForNyDialogEvents = (callback: () => void, fnr: string, event
                     captureMaybeError('Failed to reconnect dialog WebSocket', error);
                     scheduleReconnect(retriesLeft - 1);
                 }
-            }, 1000);
+            }, reconnectTimeWithJitter(retriesLeft));
             const cancelReconnect = () => clearTimeout(timer);
             subscription.signal.addEventListener('abort', cancelReconnect, { once: true });
         }
