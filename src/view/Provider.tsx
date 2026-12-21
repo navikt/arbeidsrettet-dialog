@@ -36,17 +36,17 @@ export function Provider(props: Props) {
     const { data: feature, status: featureStatus } = useFeatureToggleProvider();
     const dialogDataProvider = useDialogDataProvider();
 
-    const { subscribeToMessages, stopPolling, dialogstatus } = useDialogStore(
+    const { subscribeToMessages, stopDialogPolling, dialogstatus } = useDialogStore(
         useShallow((store) => ({
             subscribeToMessages: store.subscribeToMessages,
-            stopPolling: store.stopPolling,
+            stopDialogPolling: store.stopDialogPolling,
             dialogstatus: store.status,
         })),
     );
 
     useEffect(() => {
-        return () => stopPolling();
-    }, [fnr, stopPolling]);
+        return () => stopDialogPolling();
+    }, [fnr, stopDialogPolling]);
 
     const dialogStatusOk = hasData(dialogstatus);
     const featureStatusOk = hasData(featureStatus);

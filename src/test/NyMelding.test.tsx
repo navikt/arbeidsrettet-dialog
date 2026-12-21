@@ -1,10 +1,11 @@
 import React from 'react';
-import { act, fireEvent, render, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, Mock } from 'vitest';
 import { setupIntegrationTest } from './integrationTestSetup';
 import { fetchData } from '../utils/Fetch';
 import { DialogApi } from '../api/UseApiBasePath';
 import { useDialogStore } from '../view/dialogProvider/dialogStore';
+import { useFnrStore } from '../fnrStore';
 
 const fnr = '0123456789';
 const { App: IntegrationTestApp, worker } = setupIntegrationTest(fnr);
@@ -24,6 +25,7 @@ describe('Ny melding', () => {
     });
 
     beforeEach(() => {
+        useFnrStore.getState().setFnr(fnr);
         (fetchData as unknown as Mock).mockReset();
     });
 
@@ -32,6 +34,8 @@ describe('Ny melding', () => {
     });
 
     afterEach(() => {
+        cleanup();
+        useFnrStore.getState().setFnr(undefined);
         vi.clearAllMocks();
     });
 

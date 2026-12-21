@@ -2,6 +2,8 @@ import { DialogApi } from '../../api/UseApiBasePath';
 import * as errorCapture from '../../utils/errorCapture';
 import { useDialogStore } from './dialogStore';
 
+vi.unmock(import('../../api/nyDialogWs'));
+
 describe('Dialog polling lifecycle', () => {
     class TestSocket {
         static OPEN = 1;
@@ -14,7 +16,7 @@ describe('Dialog polling lifecycle', () => {
 
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => {
-        useDialogStore.getState().stopPolling();
+        useDialogStore.getState().stopDialogPolling();
         vi.useRealTimers();
         vi.restoreAllMocks();
         vi.unstubAllGlobals();
@@ -99,7 +101,7 @@ describe('Dialog polling lifecycle', () => {
             DialogApi.sistOppdatert,
             expect.objectContaining({ body: undefined }),
         );
-        useDialogStore.getState().stopPolling();
+        useDialogStore.getState().stopDialogPolling();
         await vi.advanceTimersByTimeAsync(10_000);
         expect(request).toHaveBeenCalledTimes(2);
     });

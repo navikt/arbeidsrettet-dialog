@@ -12,6 +12,7 @@ import { hentDialogerGraphql, hentVeilarbdialogDataGraphql } from './dialogGraph
 import { eqKladd, KladdStore } from '../KladdProvider';
 import { captureMaybeError } from '../../utils/errorCapture';
 import { sessionStore } from '../../utils/sessionStore';
+import { useFnrStore } from '../../fnrStore';
 
 export const initDialogState: DialogState = {
     stansVarsel: null,
@@ -19,6 +20,12 @@ export const initDialogState: DialogState = {
     sistOppdatert: new Date(),
     dialoger: [],
 };
+
+let personRequestController = useFnrStore.getState().fnr ? new AbortController() : undefined;
+
+function isSelectedPerson(fnr: string | undefined) {
+    return fnr === useFnrStore.getState().fnr;
+}
 
 interface PollOptions {
     fnr: string | undefined;
@@ -73,7 +80,7 @@ type DialogStore = DialogState &
         subscribeToMessages(options: PollOptions): void;
         updateDialogInDialoger: (dialogData: DialogData) => DialogData;
         updateDialogWithNewDialog: (dialogData: DialogData) => DialogData;
-        stopPolling: () => void;
+        stopDialogPolling: () => void;
         setStatus: (status: Status, actionName?: string) => void;
         activePoll: ActivePoll | null;
         nyDialog: (melding: NyTradArgs) => Promise<DialogData | undefined>;
@@ -94,9 +101,12 @@ export const useDialogStore = create(
 
             /* Silent as in don't set status to pending which will trigger spinners */
             silentlyHentDialoger: async (fnr) => {
-                return hentDialogerGraphql(fnr)
+                if (!isSelectedPerson(fnr)) return;
+                const signal = personRequestController?.signal;
+
+                return hentDialogerGraphql(fnr, signal)
                     .then(({ data, errors }) => {
-                        if (data) {
+                        if (!signal?.aborted && data) {
                             const { dialoger, kladder } = data;
                             set(
                                 {
@@ -112,7 +122,7 @@ export const useDialogStore = create(
                             );
                         }
 
-                        if (errors && errors.length > 0) {
+                        if (!signal?.aborted && errors && errors.length > 0) {
                             set(
                                 (prevState) => ({ ...prevState, status: Status.ERROR, error: errors[0].message }),
                                 false,
@@ -121,6 +131,7 @@ export const useDialogStore = create(
                         }
                     })
                     .catch((e) => {
+                        if (signal?.aborted) return;
                         captureMaybeError(`Kunne ikke hente dialogdata ${e.toString()}`, e);
                         set(
                             (prevState) => ({ ...prevState, status: Status.ERROR, error: e }),
@@ -130,6 +141,8 @@ export const useDialogStore = create(
                     });
             },
             hentDialoger: async (fnr) => {
+                if (!isSelectedPerson(fnr)) return;
+
                 set(
                     (state) => ({
                         status: isDialogReloading(state.status) ? Status.RELOADING : Status.PENDING,
@@ -142,6 +155,9 @@ export const useDialogStore = create(
                 await silentlyHentDialoger(fnr);
             },
             hentVeilarbdialogData: async (fnr) => {
+                if (!isSelectedPerson(fnr)) return;
+                const signal = personRequestController?.signal;
+
                 set(
                     (state) => ({
                         status: isDialogReloading(state.status) ? Status.RELOADING : Status.PENDING,
@@ -150,9 +166,9 @@ export const useDialogStore = create(
                     false,
                     'hentVeilarbDialogData/pending',
                 );
-                return hentVeilarbdialogDataGraphql(fnr)
+                return hentVeilarbdialogDataGraphql(fnr, signal)
                     .then(({ data, errors }) => {
-                        if (data) {
+                        if (!signal?.aborted && data) {
                             const { dialoger, kladder, tilgang, stansVarsel } = data;
                             set(
                                 {
@@ -169,7 +185,7 @@ export const useDialogStore = create(
                                 'hentVeilarbDialogData/fulfilled',
                             );
                         }
-                        if (errors && errors.length > 0) {
+                        if (!signal?.aborted && errors && errors.length > 0) {
                             set(
                                 (prevState) => ({ ...prevState, status: Status.ERROR, error: errors[0].message }),
                                 false,
@@ -178,6 +194,7 @@ export const useDialogStore = create(
                         }
                     })
                     .catch((e) => {
+                        if (signal?.aborted) return;
                         captureMaybeError(`Kunne ikke hente dialogdata ${e.toString()}`, e);
                         set(
                             (prevState) => ({ ...prevState, status: Status.ERROR, error: e }),
@@ -187,13 +204,13 @@ export const useDialogStore = create(
                     });
             },
             subscribeToMessages(options) {
-                const { activePoll, stopPolling, pollForChangesUsingHttp, silentlyHentDialoger } = get();
+                const { activePoll, stopDialogPolling, pollForChangesUsingHttp, silentlyHentDialoger } = get();
                 const config = sessionStore.getState().isSessionExpired ? null : getPollConfig(options);
 
                 if (!config) {
-                    stopPolling();
+                    stopDialogPolling();
                 } else if (activePoll?.fnr !== config.fnr || activePoll?.mode !== config.mode) {
-                    stopPolling();
+                    stopDialogPolling();
                     const pollOnFnrUsingHttp = () => pollForChangesUsingHttp(config.fnr);
                     const stop =
                         config.mode === 'websocket'
@@ -206,10 +223,10 @@ export const useDialogStore = create(
                     set({ activePoll: { ...config, stop } }, false, 'subscribeToMessages');
                 }
             },
-            stopPolling: () => {
+            stopDialogPolling: () => {
                 const { activePoll } = get();
                 if (activePoll) {
-                    set({ activePoll: null }, false, 'stopPolling');
+                    set({ activePoll: null }, false, 'stopDialogPolling');
                     activePoll.stop();
                 }
             },
@@ -340,8 +357,28 @@ export const useDialogStore = create(
     ),
 );
 
+useFnrStore.subscribe(({ fnr }, previous) => {
+    if (fnr === previous.fnr) return;
+
+    personRequestController?.abort();
+    personRequestController = fnr ? new AbortController() : undefined;
+    useDialogStore.getState().stopDialogPolling();
+    useDialogStore.setState(
+        {
+            ...initDialogState,
+            sistOppdatert: new Date(),
+            tilgang: undefined,
+            error: undefined,
+            kladder: [],
+            kladdStatus: Status.INITIAL,
+        },
+        false,
+        'dialogStore/personbytte',
+    );
+});
+
 sessionStore.subscribe(({ isSessionExpired }) => {
-    if (isSessionExpired) useDialogStore.getState().stopPolling();
+    if (isSessionExpired) useDialogStore.getState().stopDialogPolling();
 });
 
 export const useHentVeilarbdialogData = () => useDialogStore(useShallow((store) => store.hentVeilarbdialogData));
