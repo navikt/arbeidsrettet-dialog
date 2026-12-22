@@ -132,7 +132,7 @@ export const useDialogStore = create(
                     })
                     .catch((e) => {
                         if (signal?.aborted) return;
-                        captureMaybeError(`Kunne ikke hente dialogdata ${e.toString()}`, e);
+                        captureMaybeError('Kunne ikke hente dialogdata', e);
                         set(
                             (prevState) => ({ ...prevState, status: Status.ERROR, error: e }),
                             false,
@@ -195,7 +195,7 @@ export const useDialogStore = create(
                     })
                     .catch((e) => {
                         if (signal?.aborted) return;
-                        captureMaybeError(`Kunne ikke hente dialogdata ${e.toString()}`, e);
+                        captureMaybeError('Kunne ikke hente dialogdata', e);
                         set(
                             (prevState) => ({ ...prevState, status: Status.ERROR, error: e }),
                             false,
@@ -306,7 +306,7 @@ export const useDialogStore = create(
                         return dialog;
                     })
                     .catch((err) => {
-                        captureMaybeError(`Kunne ikke sende melding: ${err.toString()}`, err);
+                        captureMaybeError('Kunne ikke sende melding', err);
                         set({ status: Status.ERROR }, false, 'sendMelding/rejected');
                         return undefined;
                     });

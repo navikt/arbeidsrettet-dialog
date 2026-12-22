@@ -1,6 +1,5 @@
 /* Capture error without re-importing nais-apm + faro for veileder because its already imported in host app (veilarbpersonflate) */
 
-/* Make sure to not import sentry for types, just create a similar type */
 import {
     ClientError,
     ForbiddenError,
@@ -12,14 +11,12 @@ import {
 } from './fetchErrors';
 
 declare const window: {
-    captureException: (exception: any) => void;
+    captureException: typeof import('@nais/apm').captureException;
     captureMessage: typeof import('@nais/apm').captureMessage;
 };
 
-export const captureException = (exception: Error) => {
-    if (window.captureException) {
-        window.captureException(exception);
-    }
+export const captureException: typeof window.captureException = (exception, options) => {
+    window.captureException?.(exception, options);
 };
 export const captureMessage: typeof window.captureMessage = (message, level) => {
     if (window.captureMessage) {
@@ -27,9 +24,8 @@ export const captureMessage: typeof window.captureMessage = (message, level) => 
     }
 };
 
-export const captureMaybeError = (errorMessage: string, error: Error | any) => {
-    if (error instanceof RequestBlockedByExpiredSessionError ||
-        error instanceof RequestAbortedByExpiredSessionError) {
+export const captureMaybeError = (errorMessage: string, error: unknown) => {
+    if (error instanceof RequestBlockedByExpiredSessionError || error instanceof RequestAbortedByExpiredSessionError) {
         return;
     }
     if (
@@ -39,10 +35,9 @@ export const captureMaybeError = (errorMessage: string, error: Error | any) => {
         error instanceof InternalServerError ||
         error instanceof NetworkError
     ) {
-        error.message = errorMessage;
-        captureException(error);
+        captureException(error, { context: { errorMessage, httpStatus: error.response.status } });
     } else if (error instanceof Error) {
-        captureException(new Error(errorMessage, { cause: error }));
+        captureException(error, { context: { errorMessage } });
     } else {
         captureMessage(errorMessage);
     }

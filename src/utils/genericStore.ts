@@ -30,7 +30,7 @@ export const createGenericStore = <StoredDataType, ArgType, ResultType extends S
                 });
                 return data;
             } catch (e) {
-                captureMaybeError(`Kunne ikke ${asyncActionDescription}: ${e?.toString()}`, e);
+                captureMaybeError(`Kunne ikke ${asyncActionDescription}`, e);
                 set({
                     error: e?.toString(),
                     status: Status.ERROR
