@@ -107,6 +107,33 @@ describe('Protected requests', () => {
         await expect(pending).rejects.toBeInstanceOf(RequestAbortedByExpiredSessionError);
     });
 
+    test('reports the original HTTP error with operation context and response status', () => {
+        const reportError = vi.fn();
+        vi.stubGlobal('captureException', reportError);
+        const error = new ForbiddenError(new Response(null, { status: 403 }));
+
+        captureMaybeError('Could not load dialogs', error);
+
+        expect(reportError).toHaveBeenCalledExactlyOnceWith(error, {
+            context: { errorMessage: 'Could not load dialogs', httpStatus: 403 },
+        });
+        expect(reportError.mock.calls[0][0]).toBe(error);
+        expect(error.message).toBe('Forbidden');
+    });
+
+    test('reports the original non-HTTP error with operation context only', () => {
+        const reportError = vi.fn();
+        vi.stubGlobal('captureException', reportError);
+        const error = new Error('Invalid response');
+
+        captureMaybeError('Could not load dialogs', error);
+
+        expect(reportError).toHaveBeenCalledExactlyOnceWith(error, {
+            context: { errorMessage: 'Could not load dialogs' },
+        });
+        expect(reportError.mock.calls[0][0]).toBe(error);
+    });
+
     test('only an abort caused by the session is mapped to the internal error and silenced', async () => {
         const abortError = new DOMException('Request aborted', 'AbortError');
         const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation((_, config) => {
