@@ -4,6 +4,7 @@ import { Status, hasData } from '../api/typer';
 import { AktivitetToggleProvider } from './AktivitetToggleContext';
 import { DialogContext, useDialogDataProvider } from './DialogProvider';
 import { useFeatureToggleProvider } from '../featureToggle/FeatureToggleProvider';
+import { FeatureToggle } from '../featureToggle/const';
 import { ViewStateProvider } from './ViewState';
 import { useDialogStore } from './dialogProvider/dialogStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -35,23 +36,23 @@ export function Provider(props: Props) {
     const { data: feature, status: featureStatus } = useFeatureToggleProvider();
     const dialogDataProvider = useDialogDataProvider();
 
-    const { subscribeToMessages, stopPolling, dialogstatus } = useDialogStore(
+    const { subscribeToMessages, stopDialogPolling, dialogstatus } = useDialogStore(
         useShallow((store) => ({
             subscribeToMessages: store.subscribeToMessages,
-            stopPolling: store.stopPolling,
+            stopDialogPolling: store.stopDialogPolling,
             dialogstatus: store.status,
         })),
     );
 
     useEffect(() => {
-        return () => stopPolling();
-    }, [fnr, stopPolling]);
+        return () => stopDialogPolling();
+    }, [fnr, stopDialogPolling]);
 
     const dialogStatusOk = hasData(dialogstatus);
     const featureStatusOk = hasData(featureStatus);
 
-    const klarTilAaPolle = dialogStatusOk && featureStatusOk;
-    const useWebsockets = feature?.['arbeidsrettet-dialog.websockets'] ?? false;
+    const klarTilAaPolle = dialogStatusOk && (erVeileder || featureStatusOk || featureStatus === Status.ERROR);
+    const useWebsockets = featureStatusOk && feature[FeatureToggle.USE_WEBSOCKETS] === true;
 
     useEffect(() => {
         if (!klarTilAaPolle) return;

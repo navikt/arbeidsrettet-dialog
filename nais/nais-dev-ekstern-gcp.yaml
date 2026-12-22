@@ -42,6 +42,8 @@ spec:
           namespace: dab
         - application: veilarbdialog
           namespace: dab
+        - application: please
+          namespace: dab
         - application: nav-dekoratoren
           namespace: personbruker
         - application: nav-dekoratoren
@@ -80,10 +82,11 @@ spec:
               "fontSrc":["*.psplugin.com","*.hotjar.com","cdn.nav.no","data:"],
               "imgSrc":["*.nav.no","*.psplugin.com","*.vimeocdn.com","*.hotjar.com","www.vergic.com", "data:"],
               "frameSrc":["*.hotjar.com","player.vimeo.com","video.qbrick.com"],
-              "connectSrc":["*.nav.no","*.boost.ai","*.psplugin.com","*.hotjar.com","*.hotjar.io","*.taskanalytics.com"]
+              "connectSrc":["*.nav.no","wss://please.ekstern.dev.nav.no","*.boost.ai","*.psplugin.com","*.hotjar.com","*.hotjar.io","*.taskanalytics.com"]
             }
           },
           "proxies": [
+            { "fromPath": "/please", "toUrl": "http://please.dab", "preserveFromPath": false, "toApp": {"name": "please", "namespace": "dab", "cluster": "dev-gcp" } },
             { "fromPath": "/veilarbaktivitet", "toUrl": "http://veilarbaktivitet.dab/veilarbaktivitet", "toApp": {"name": "veilarbaktivitet", "namespace": "dab", "cluster": "dev-gcp" } },
             { "fromPath": "/veilarbdialog", "toUrl": "http://veilarbdialog.dab/veilarbdialog", "toApp": {"name": "veilarbdialog", "namespace": "dab", "cluster": "dev-gcp" } },
             { "fromPath": "/veilarboppfolging", "toUrl": "http://veilarboppfolging.poao/veilarboppfolging", "toApp": {"name": "veilarboppfolging", "namespace": "poao", "cluster": "dev-gcp" } }

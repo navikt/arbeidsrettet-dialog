@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { hentAktiviteterGraphql } from '../api/aktivitetsplanGraphql';
+import { Status } from '../api/typer';
+import { useFnrStore } from '../fnrStore';
 import { captureMaybeError } from '../utils/errorCapture';
 import { fetchData } from '../utils/Fetch';
 import {
@@ -11,12 +13,55 @@ import {
 import { sessionStore } from '../utils/sessionStore';
 import { useDialogStore } from '../view/dialogProvider/dialogStore';
 
+vi.unmock(import('../api/nyDialogWs'));
+
 describe('Protected requests', () => {
     afterEach(() => {
-        useDialogStore.getState().stopPolling();
+        useDialogStore.getState().stopDialogPolling();
+        useFnrStore.getState().setFnr(undefined);
         sessionStore.setState({ isSessionExpired: false, requestAbortController: new AbortController() });
         vi.useRealTimers();
         vi.unstubAllGlobals();
+    });
+
+    test('a person switch aborts both dialog loads without exposing stale data or errors', async () => {
+        const firstResponse = Promise.withResolvers<Response>();
+        const fetch = vi
+            .fn<typeof globalThis.fetch>()
+            .mockImplementationOnce(() => firstResponse.promise)
+            .mockImplementationOnce((_, config) => {
+                return new Promise((_, reject) => {
+                    config?.signal?.addEventListener('abort', () => reject(config.signal?.reason), { once: true });
+                });
+            });
+        vi.stubGlobal('fetch', fetch);
+
+        const { setFnr } = useFnrStore.getState();
+        const { hentVeilarbdialogData, silentlyHentDialoger } = useDialogStore.getState();
+        const kladd = { dialogId: 'dialog', aktivitetId: null, overskrift: null, tekst: 'kladd' };
+        setFnr('person-a');
+        useDialogStore.setState({ kladder: [kladd] });
+        const oldRefresh = silentlyHentDialoger('person-a');
+        const oldLoad = hentVeilarbdialogData('person-a');
+
+        setFnr('person-b');
+        await oldLoad;
+        await silentlyHentDialoger('person-a');
+        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(fetch.mock.calls.map(([, config]) => config?.signal?.aborted)).toEqual([true, true]);
+        expect(useDialogStore.getState()).toMatchObject({
+            status: Status.INITIAL,
+            error: undefined,
+            kladder: [],
+        });
+
+        setFnr('person-a');
+        fetch.mockResolvedValueOnce(Response.json({ data: { dialoger: [], kladder: [] } }));
+        await silentlyHentDialoger('person-a');
+        firstResponse.resolve(Response.json({ data: { dialoger: [], kladder: [kladd] } }));
+        await oldRefresh;
+
+        expect(useDialogStore.getState()).toMatchObject({ status: Status.OK, error: undefined, kladder: [] });
     });
 
     test('a GraphQL 401 blocks later requests and logs each blocked attempt without request data', async () => {

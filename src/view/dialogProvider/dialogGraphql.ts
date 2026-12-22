@@ -143,7 +143,7 @@ const rapporterValideringsfeil = (query: string, error: z.ZodError) => {
     captureMessage(`veilarbdialog graphql validation failed (${query}): ${JSON.stringify(issues)}`, 'warning');
 };
 
-const graphqlRequest = (payload: object) => {
+const graphqlRequest = (payload: object, signal?: AbortSignal): RequestInit => {
     return {
         method: 'POST',
         headers: {
@@ -151,11 +151,13 @@ const graphqlRequest = (payload: object) => {
             'Nav-Consumer-Id': 'arbeidsrettet-dialog',
         },
         body: JSON.stringify(payload),
+        signal,
     };
-}
+};
 
 export const hentVeilarbdialogDataGraphql = async (
     fnr: string | undefined,
+    signal?: AbortSignal,
 ): Promise<
     GraphqlResponse<{
         dialoger: DialogData[];
@@ -166,7 +168,7 @@ export const hentVeilarbdialogDataGraphql = async (
 > => {
     return fetchProtected(
         DialogApi.graphql,
-        graphqlRequest(queryBody(veilarbDialogDataQuery, fnr || '')),
+        graphqlRequest(queryBody(veilarbDialogDataQuery, fnr || ''), signal),
         toJson,
     ).then((responseData) => {
         const validationResult = hentVeilarbdialogDataSchema.safeParse(responseData.data);
@@ -179,10 +181,11 @@ export const hentVeilarbdialogDataGraphql = async (
 
 export const hentDialogerGraphql = async (
     fnr: string | undefined,
+    signal?: AbortSignal,
 ): Promise<GraphqlResponse<{ dialoger: DialogData[]; kladder: KladdData[] }>> => {
     return fetchProtected(
         DialogApi.graphql,
-        graphqlRequest(queryBody(dialogDataQuery, fnr || '')),
+        graphqlRequest(queryBody(dialogDataQuery, fnr || ''), signal),
         toJson,
     ).then((responseData) => {
         const validationResult = hentDialogerSchema.safeParse(responseData.data);

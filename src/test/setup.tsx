@@ -67,6 +67,10 @@ globalThis.WebSocket = NoopWebSocket;
 // @ts-ignore
 if (typeof window !== 'undefined') window.WebSocket = NoopWebSocket;
 
+vi.mock(import('../api/nyDialogWs'), () => ({
+    listenForNyDialogEvents: () => () => {},
+}));
+
 vi.mock('../felleskomponenter/logging', () => ({
     default: vi.fn(),
 }));
@@ -74,12 +78,12 @@ vi.mock('../felleskomponenter/logging', () => ({
 afterAll(async () => {
     try {
         const mod = await import('../view/dialogProvider/dialogStore');
-        mod.useDialogStore.getState().stopPolling();
+        mod.useDialogStore.getState().stopDialogPolling();
     } catch {}
 });
 
 // React 19: cleanup() mellom tester unmounter React-trær og kjører useEffect-
-// cleanups (bl.a. stopPolling), slik at async arbeid fra én test ikke lekker
+// cleanups (bl.a. stopDialogPolling), slik at async arbeid fra én test ikke lekker
 // inn i neste og får testkjøreren til å henge.
 afterEach(() => {
     cleanup();
